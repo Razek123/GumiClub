@@ -1,0 +1,68 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function isOwner(uid) { return signedIn() && request.auth.uid == uid; }
+    // La emprendedora es quien tiene un documento admins/{su UID}
+    function isAdmin() {
+      return signedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    // Lista de administradoras: solo se crea a mano desde la consola de Firebase
+    match /admins/{uid} {
+      allow get: if isOwner(uid);
+      allow list, write: if false;
+    }
+
+    // CLABE, banco, WhatsApp y logo del negocio
+    match /settings/{docId} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+    }
+
+    match /clients/{uid} {
+      allow get: if isOwner(uid) || isAdmin();
+      allow list: if isAdmin();
+
+      // La clienta solo puede crear SU tarjeta, empezando con el sello de bienvenida
+      allow create: if isOwner(uid)
+        && request.resource.data.keys().hasOnly(['uid','name','phone','email','qrId','stamps','orderTitle','orderDate','orderStep','totalPrice','advancePrice','lastEvent','createdAt'])
+        && request.resource.data.uid == uid
+        && request.resource.data.stamps == 1
+        && request.resource.data.orderStep == 0
+        && request.resource.data.totalPrice == 0
+        && request.resource.data.advancePrice == 0
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 80
+        && request.resource.data.phone is string
+        && request.resource.data.phone.size() <= 15;
+
+      // Los sellos, pedidos y precios solo los cambia la emprendedora
+      allow update: if isAdmin()
+        || (isOwner(uid)
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name','phone'])
+            && request.resource.data.name.size() > 0
+            && request.resource.data.name.size() <= 80);
+      allow delete: if isAdmin();
+
+      match /photos/{photoId} {
+        allow read: if isOwner(uid) || isAdmin();
+        allow create, delete: if isAdmin();
+        allow update: if false;
+      }
+
+      // Registro de movimientos: se puede agregar, nunca editar ni borrar
+      match /history/{entryId} {
+        allow read: if isOwner(uid) || isAdmin();
+        allow create: if (isAdmin() || (isOwner(uid) && request.resource.data.by == 'cliente'))
+          && request.resource.data.keys().hasOnly(['msg','by','at'])
+          && request.resource.data.msg is string
+          && request.resource.data.msg.size() <= 300;
+        allow update, delete: if false;
+      }
+    }
+  }
+}
