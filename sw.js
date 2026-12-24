@@ -17,6 +17,7 @@ const CORE = [
   'config.js',
   'notifications.js?v=3.5',
   'cotizaciones.js?v=3.5',
+  'actualizar.js?v=3.5',
   'icons/icon-192.jpg',
   'icons/icon-192.png',
   'icons/icon-512.png',
