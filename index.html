@@ -2,9 +2,19 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#FFFBF5" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="application-name" content="Gumi Club" />
+  <meta name="description" content="Gumi Club: tarjeta de sellos y seguimiento de pedidos de Gumi Gumiland" />
+  <meta name="format-detection" content="telephone=no" />
+  <link rel="manifest" href="manifest.json?v=3.5" />
+  <!-- Íconos de Pestaña de Navegador y Pantalla de Inicio del Celular (iOS / Android) -->
+  <link rel="icon" type="image/jpeg" href="icons/icon-192.jpg?v=3.5" />
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=3.5" />
+  <link rel="apple-touch-icon" href="icons/icon-192.jpg?v=3.5" />
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png?v=3.5" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="Gumi Club" />
   <title>Gumi Club — Gumi Gumiland (@gumigumiland_n.n)</title>
@@ -13,6 +23,12 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Librería de Escáner QR por Cámara Real -->
   <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+  <!-- Firebase (cuentas + base de datos en la nube) -->
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js"></script>
+  <script src="config.js?v=3.5"></script>
 
   <script>
     tailwind.config = {
@@ -44,7 +60,18 @@
       background-color: #FFFBF5;
       color: #3E2723;
       -webkit-tap-highlight-color: transparent;
+      -webkit-user-select: none;
       user-select: none;
+      -webkit-touch-callout: none;
+      overscroll-behavior-y: none;
+      padding-left: env(safe-area-inset-left);
+      padding-right: env(safe-area-inset-right);
+    }
+
+    input, textarea, select {
+      -webkit-user-select: text;
+      user-select: text;
+      font-size: 16px !important;
     }
 
     .gumi-shadow {
@@ -75,9 +102,45 @@
 
 <body class="min-h-screen flex flex-col justify-between">
 
+  <!-- PANTALLA DE CARGA INICIAL (Con Nuevo Logo Gumi Club y Firma Sutil de Arkaden) -->
+  <div id="bootLoader" class="fixed inset-0 z-[60] bg-vanilla flex flex-col items-center justify-center gap-4 px-4">
+    <img 
+      src="icons/icon-192.jpg" 
+      onerror="if(!this.dataset.t){this.dataset.t='1';this.src='icons/logo.jpg';}else if(this.dataset.t==='1'){this.dataset.t='2';this.src='icons/apple-touch-icon.png';}else if(this.dataset.t==='2'){this.dataset.t='3';this.src='icons/apple-touch-icon.png';}else{this.style.display='none';}" 
+      alt="Gumi Club" 
+      class="w-44 h-44 rounded-[40px] gumi-shadow float-anim object-cover" 
+    />
+    <p class="text-xs font-extrabold text-mocha uppercase tracking-widest">Cargando Gumi Club v3.5…</p>
+    <div class="mt-2 flex flex-col items-center gap-1.5 opacity-85">
+      <img 
+        src="icons/arkaden.jpg" 
+        onerror="this.style.display='none';" 
+        alt="Arkaden" 
+        class="h-10 w-auto rounded-xl border border-orange-100 shadow-sm object-contain" 
+      />
+      <span class="text-[10px] font-extrabold text-mocha tracking-wider uppercase">✨ Un producto de Arkaden</span>
+    </div>
+  </div>
+
+  <!-- AVISO: FIREBASE AÚN NO CONFIGURADO -->
+  <div id="configMissing" class="hidden fixed inset-0 z-[70] bg-vanilla flex items-center justify-center p-6">
+    <div class="bg-white rounded-3xl p-6 max-w-sm text-center gumi-shadow border border-orange-100">
+      <div class="text-4xl mb-2">🧶</div>
+      <h2 class="font-extrabold text-lg text-espresso">Falta conectar Firebase</h2>
+      <p class="text-xs text-mocha mt-2">Abre el archivo <strong>config.js</strong> y pega los datos de tu proyecto de Firebase. Después vuelve a subir la carpeta.</p>
+    </div>
+  </div>
+
   <!-- NOTIFICACIÓN PUSH EN TIEMPO REAL -->
   <div id="pushToast" class="hidden fixed top-4 inset-x-4 z-50 max-w-md mx-auto bg-white border-2 border-blushPink rounded-3xl p-3.5 gumi-shadow flex items-center gap-3 pop-in">
-    <div class="w-11 h-11 rounded-2xl bg-peachCream flex items-center justify-center text-2xl shrink-0">🧸</div>
+    <div class="w-11 h-11 rounded-2xl bg-peachCream flex items-center justify-center text-2xl shrink-0 overflow-hidden">
+      <img 
+        src="icons/icon-192.jpg" 
+        onerror="if(!this.dataset.t){this.dataset.t='1';this.src='icons/logo.jpg';}else if(this.dataset.t==='1'){this.dataset.t='2';this.src='icons/apple-touch-icon.png';}else{this.style.display='none';}" 
+        class="w-full h-full object-cover" 
+        alt="Gumi Club" 
+      />
+    </div>
     <div class="flex-1 text-xs">
       <p class="font-extrabold text-blushPink uppercase tracking-wider">Gumi Gumiland • En Vivo</p>
       <p id="pushToastText" class="font-bold text-espresso mt-0.5">¡Tu tarjeta o pedido se ha actualizado!</p>
@@ -90,42 +153,37 @@
   <!-- =================================================================== -->
   <section id="authScreen" class="min-h-screen flex flex-col justify-center items-center px-5 py-8 max-w-md mx-auto w-full">
     
-    <!-- Tarjeta de Bienvenida con el Osito Tejido -->
     <div class="bg-white rounded-[32px] p-6 w-full border border-orange-100 gumi-shadow text-center relative overflow-hidden">
       
-      <!-- Decoración Superior -->
       <div class="absolute -top-12 -right-12 w-32 h-32 bg-peachCream rounded-full opacity-60"></div>
       <div class="absolute -top-8 -left-10 w-24 h-24 bg-orange-50 rounded-full opacity-80"></div>
 
-      <!-- LOGO / MASCOTA: OSITO TEJIDO DE GUMI GUMILAND -->
-      <div class="relative z-10 mx-auto w-28 h-28 rounded-full bg-gradient-to-b from-peachCream to-orange-50 border-4 border-white gumi-shadow flex items-center justify-center mb-3 float-anim overflow-hidden">
-        <img id="customBrandLogoAuth" class="hidden w-full h-full object-cover" alt="Logo Gumi Gumiland" />
-        <div id="defaultBearLogoAuth" class="w-24 h-24">
-          <!-- Vector Oficial del Osito Tejido Gumi Gumiland -->
+      <!-- LOGO OFICIAL DE GUMI CLUB EN BIENVENIDA -->
+      <div class="relative z-10 mx-auto w-40 h-40 rounded-[36px] bg-[#FFFBF5] border-4 border-white gumi-shadow flex items-center justify-center mb-3 float-anim overflow-hidden">
+        <img 
+          id="customBrandLogoAuth" 
+          src="icons/icon-192.jpg" 
+          onerror="if(!this.dataset.t){this.dataset.t='1';this.src='icons/logo.jpg';}else if(this.dataset.t==='1'){this.dataset.t='2';this.src='icons/apple-touch-icon.png';}else if(this.dataset.t==='2'){this.dataset.t='3';this.src='icons/apple-touch-icon.png';}else{this.classList.add('hidden'); document.getElementById('defaultBearLogoAuth').classList.remove('hidden');}" 
+          class="w-full h-full object-cover" 
+          alt="Logo Gumi Club" 
+        />
+        <div id="defaultBearLogoAuth" class="hidden w-24 h-24">
           <svg viewBox="0 0 120 120" class="w-full h-full">
-            <!-- Orejitas Tejidas -->
             <circle cx="28" cy="30" r="16" fill="#C68B59" stroke="#9C6638" stroke-width="2.5"/>
             <circle cx="28" cy="30" r="8" fill="#FFB5C2"/>
             <circle cx="92" cy="30" r="16" fill="#C68B59" stroke="#9C6638" stroke-width="2.5"/>
             <circle cx="92" cy="30" r="8" fill="#FFB5C2"/>
-            <!-- Cabeza del Osito -->
             <ellipse cx="60" cy="62" rx="38" ry="35" fill="#C68B59" stroke="#9C6638" stroke-width="2.5"/>
-            <!-- Textura de puntos de crochet en la frente -->
             <path d="M 45 36 Q 50 33 55 36 M 60 35 Q 65 32 70 35 M 52 42 Q 57 39 62 42" stroke="#9C6638" stroke-width="1.8" fill="none" stroke-linecap="round"/>
-            <!-- Trompita Crema -->
             <ellipse cx="60" cy="68" rx="15" ry="12" fill="#FFFBF5"/>
-            <!-- Nariz y Boquita Kawaii -->
             <ellipse cx="60" cy="64" rx="5.5" ry="4" fill="#3E2723"/>
             <path d="M 60 68 L 60 72 M 54 73 Q 60 77 66 73" stroke="#3E2723" stroke-width="2.2" fill="none" stroke-linecap="round"/>
-            <!-- Ojitos de seguridad brillantes -->
             <circle cx="43" cy="56" r="4.5" fill="#3E2723"/>
             <circle cx="41.5" cy="54.5" r="1.5" fill="#FFFFFF"/>
             <circle cx="77" cy="56" r="4.5" fill="#3E2723"/>
             <circle cx="75.5" cy="54.5" r="1.5" fill="#FFFFFF"/>
-            <!-- Mejillas Sonrojadas -->
             <ellipse cx="34" cy="65" rx="6" ry="3.5" fill="#FF7597" opacity="0.65"/>
             <ellipse cx="86" cy="65" rx="6" ry="3.5" fill="#FF7597" opacity="0.65"/>
-            <!-- Corazón de Estambre en el pecho -->
             <path d="M 60 106 C 60 106 44 96 44 87 C 44 82 49 79 54 79 C 57 79 59 81 60 83 C 61 81 63 79 66 79 C 71 79 76 82 76 87 C 76 96 60 106 60 106 Z" fill="#FF7597" stroke="#E6557A" stroke-width="1.5"/>
           </svg>
         </div>
@@ -149,40 +207,59 @@
         </button>
       </div>
 
-      <!-- FORMULARIO CLIENTE (CREAR O ENTRAR A SU TARJETA) -->
+      <!-- FORMULARIO CLIENTE -->
       <div id="clientAuthForm" class="space-y-3 text-left">
-        <div>
+        <div id="regOnlyName">
           <label class="text-[11px] font-extrabold text-mocha uppercase">Tu Nombre o Apodo:</label>
-          <input id="loginClientName" type="text" placeholder="Ej. Sofía Hernández" class="w-full mt-1 bg-vanilla border border-orange-200 rounded-2xl px-4 py-3 text-sm font-bold text-espresso focus:outline-none focus:border-blushPink" />
+          <input id="loginClientName" type="text" autocomplete="name" placeholder="Ej. Sofía Hernández" class="w-full mt-1 bg-vanilla border border-orange-200 rounded-2xl px-4 py-3 text-sm font-bold text-espresso focus:outline-none focus:border-blushPink" />
+        </div>
+        <div id="regOnlyPhone">
+          <label class="text-[11px] font-extrabold text-mocha uppercase">Tu WhatsApp (10 dígitos):</label>
+          <input id="loginClientPhone" type="tel" inputmode="numeric" maxlength="10" autocomplete="tel-national" placeholder="Ej. 5512345678" class="w-full mt-1 bg-vanilla border border-orange-200 rounded-2xl px-4 py-3 text-sm font-bold text-espresso font-mono focus:outline-none focus:border-blushPink" />
         </div>
         <div>
-          <label class="text-[11px] font-extrabold text-mocha uppercase">Tu WhatsApp (10 dígitos - Será tu ID único):</label>
-          <input id="loginClientPhone" type="tel" maxlength="10" placeholder="Ej. 5512345678" class="w-full mt-1 bg-vanilla border border-orange-200 rounded-2xl px-4 py-3 text-sm font-bold text-espresso font-mono focus:outline-none focus:border-blushPink" />
+          <label class="text-[11px] font-extrabold text-mocha uppercase">Tu Correo:</label>
+          <input id="loginClientEmail" type="email" autocomplete="email" placeholder="tucorreo@gmail.com" class="w-full mt-1 bg-vanilla border border-orange-200 rounded-2xl px-4 py-3 text-sm font-bold text-espresso focus:outline-none focus:border-blushPink" />
         </div>
-        <button onclick="loginOrRegisterClient()" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-blushPink to-pink-400 text-white font-extrabold text-xs uppercase tracking-wider gumi-shadow hover:opacity-95 transition mt-2">
-          ✨ Entrar a mi Tarjeta Gumi Club
+        <div>
+          <label class="text-[11px] font-extrabold text-mocha uppercase">Contraseña (mínimo 6 caracteres):</label>
+          <input id="loginClientPass" type="password" autocomplete="new-password" placeholder="••••••" class="w-full mt-1 bg-vanilla border border-orange-200 rounded-2xl px-4 py-3 text-sm font-bold text-espresso focus:outline-none focus:border-blushPink" />
+        </div>
+        <button id="clientAuthSubmit" onclick="submitClientAuth()" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-blushPink to-pink-400 text-white font-extrabold text-xs uppercase tracking-wider gumi-shadow hover:opacity-95 transition mt-2">
+          ✨ Crear mi Tarjeta Gumi Club
         </button>
-        <p class="text-[11px] text-center text-mocha pt-1">
+        <button id="authModeToggle" onclick="toggleAuthMode()" class="w-full text-xs font-extrabold text-blushPink underline pt-1">
+          ¿Ya tienes tarjeta? Inicia sesión
+        </button>
+        <button onclick="forgotPassword('client')" class="w-full text-[11px] font-bold text-mocha underline">
+          Olvidé mi contraseña
+        </button>
+        <p id="regOnlyGift" class="text-[11px] text-center text-mocha pt-1">
           🎁 ¡Recibe tu <strong>Sello #1 de regalo</strong> al crear tu cuenta por primera vez!
+        </p>
+        <p class="text-[10px] text-center text-mocha/80 leading-snug">
+          🔒 Tu sesión quedará abierta automáticamente en este dispositivo hasta que presiones "Salir".
         </p>
       </div>
 
       <!-- FORMULARIO EXCLUSIVO EMPRENDEDORA (APP MADRE) -->
       <div id="adminAuthForm" class="hidden space-y-3 text-left">
         <div class="bg-orange-50 border border-orange-200 rounded-2xl p-3 text-xs text-mocha mb-2">
-          🔒 <strong>Acceso exclusivo para la creadora de Gumi Gumiland.</strong> Desde aquí escaneas códigos QR, sellas tarjetas y subes fotos de pedidos.
+          🔒 <strong>Acceso exclusivo para la creadora de Gumi Gumiland.</strong> Tu sesión permanecerá abierta hasta que presiones "Salir".
         </div>
         <div>
           <label class="text-[11px] font-extrabold text-mocha uppercase">Correo de Emprendedora:</label>
-          <input id="loginAdminEmail" type="email" value="admin@gumigumiland.com" class="w-full mt-1 bg-vanilla border border-orange-200 rounded-2xl px-4 py-2.5 text-sm font-bold text-espresso focus:outline-none focus:border-teddy" />
+          <input id="loginAdminEmail" type="email" autocomplete="username" placeholder="tu correo de emprendedora" class="w-full mt-1 bg-vanilla border border-orange-200 rounded-2xl px-4 py-2.5 text-sm font-bold text-espresso focus:outline-none focus:border-teddy" />
         </div>
         <div>
           <label class="text-[11px] font-extrabold text-mocha uppercase">Contraseña Maestra:</label>
-          <input id="loginAdminPass" type="password" placeholder="••••••••" class="w-full mt-1 bg-vanilla border border-orange-200 rounded-2xl px-4 py-2.5 text-sm font-bold text-espresso focus:outline-none focus:border-teddy" />
-          <p class="text-[10px] text-mocha mt-1">Contraseña inicial por defecto: <code class="font-bold text-espresso">gumi2026</code></p>
+          <input id="loginAdminPass" type="password" autocomplete="current-password" placeholder="••••••••" class="w-full mt-1 bg-vanilla border border-orange-200 rounded-2xl px-4 py-2.5 text-sm font-bold text-espresso focus:outline-none focus:border-teddy" />
         </div>
         <button onclick="loginAdmin()" class="w-full py-3.5 rounded-2xl bg-teddy hover:bg-teddyDark text-white font-extrabold text-xs uppercase tracking-wider gumi-shadow transition">
           👑 Iniciar Sesión en App Madre
+        </button>
+        <button onclick="forgotPassword('admin')" class="w-full text-[11px] font-bold text-mocha underline">
+          Olvidé mi contraseña
         </button>
       </div>
 
@@ -190,55 +267,113 @@
 
     <!-- Botón de Instalación PWA y Enlace a Instagram -->
     <div class="mt-5 flex flex-wrap items-center justify-center gap-3">
-      <a href="https://www.instagram.com/gumigumiland_n.n/" target="_blank" class="px-4 py-2 rounded-full bg-white border border-pink-200 text-xs font-extrabold text-blushPink gumi-shadow flex items-center gap-1.5">
-        <span>📸 Ver Instagram @gumigumiland_n.n</span>
+      <a href="https://wa.me/525568101019?text=%C2%A1Hola%20Gumi%20Gumiland!%20%F0%9F%A7%B8%F0%9F%8C%B8%20Me%20gustar%C3%ADa%20cotizar%20un%20amigurumi." target="_blank" class="px-4 py-2 rounded-full bg-white border border-teal-200 text-xs font-extrabold text-mintPastel gumi-shadow flex items-center gap-1.5">
+        <span>💬 WhatsApp Directo</span>
       </a>
-      <button onclick="showInstallHelp()" class="px-4 py-2 rounded-full bg-white border border-orange-200 text-xs font-extrabold text-teddy gumi-shadow">
+      <a href="https://www.instagram.com/gumigumiland_n.n/" target="_blank" class="px-4 py-2 rounded-full bg-white border border-pink-200 text-xs font-extrabold text-blushPink gumi-shadow flex items-center gap-1.5">
+        <span>📸 @gumigumiland_n.n</span>
+      </a>
+      <button data-install-btn onclick="showInstallHelp()" class="px-4 py-2 rounded-full bg-white border border-orange-200 text-xs font-extrabold text-teddy gumi-shadow">
         📲 Instalar en mi Celular
       </button>
     </div>
+
+    <!-- Cintillo / Insignia Sutil "Powered by Arkaden" en Bienvenida -->
+    <button 
+      type="button"
+      onclick="openArkadenModal()" 
+      class="mt-5 group inline-flex items-center gap-2.5 px-4 py-1.5 rounded-2xl bg-white/85 hover:bg-white border border-orange-100 gumi-shadow transition"
+    >
+      <img 
+        src="icons/arkaden.jpg" 
+        onerror="this.style.display='none';" 
+        alt="Arkaden" 
+        class="h-6 w-auto rounded-lg object-contain opacity-90 group-hover:opacity-100 transition" 
+      />
+      <span class="text-[11px] font-bold text-mocha group-hover:text-espresso transition">
+        Powered by <strong class="font-extrabold text-lilacPastel">Arkaden</strong> ✨
+      </span>
+    </button>
   </section>
 
 
   <!-- =================================================================== -->
-  <!-- PANTALLA 2: APLICACIÓN DEL CLIENTE (CON NAVEGACIÓN INFERIOR NATIVA) -->
+  <!-- PANTALLA 2: APLICACIÓN DEL CLIENTE                                  -->
   <!-- =================================================================== -->
-  <div id="clientAppWrapper" class="hidden flex-1 flex flex-col pb-24">
+  <div id="clientAppWrapper" class="hidden flex-1 flex flex-col pb-8">
     
-    <!-- Header Cliente -->
-    <header class="sticky top-0 z-30 bg-vanilla/95 backdrop-blur-md border-b border-orange-100 px-4 py-3">
+    <!-- Header Cliente (Con Nuevo Logo Gumi Club) -->
+    <header class="sticky top-0 z-30 bg-vanilla/95 backdrop-blur-md border-b border-orange-100 px-4 pt-3 pb-2">
       <div class="max-w-md mx-auto flex items-center justify-between">
         <div class="flex items-center gap-2.5">
           <div class="w-10 h-10 rounded-2xl bg-peachCream border border-pink-200 flex items-center justify-center overflow-hidden">
-            <img id="customBrandLogoHeader" class="hidden w-full h-full object-cover" />
-            <span id="defaultBearHeader" class="text-xl">🧸</span>
+            <img 
+              id="customBrandLogoHeader" 
+              src="icons/icon-192.jpg" 
+              onerror="if(!this.dataset.t){this.dataset.t='1';this.src='icons/logo.jpg';}else if(this.dataset.t==='1'){this.dataset.t='2';this.src='icons/apple-touch-icon.png';}else if(this.dataset.t==='2'){this.dataset.t='3';this.src='icons/apple-touch-icon.png';}else{this.classList.add('hidden'); document.getElementById('defaultBearHeader').classList.remove('hidden');}" 
+              class="w-full h-full object-cover" 
+              alt="Gumi Club" 
+            />
+            <span id="defaultBearHeader" class="hidden text-xl">🧸</span>
           </div>
           <div>
-            <h2 class="font-extrabold text-base text-espresso leading-tight">Gumi Club</h2>
+            <div class="flex items-center gap-1.5">
+              <h2 class="font-extrabold text-base text-espresso leading-tight">Gumi Club</h2>
+              <span id="clientHeaderStarBadge" class="hidden text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 border border-amber-300">⭐ Estrella</span>
+            </div>
             <p id="headerClientName" class="text-xs font-bold text-blushPink">Hola, Socia 🌸</p>
           </div>
         </div>
 
-        <div class="flex items-center gap-2">
+        <div class="flex items-center gap-1.5 shrink-0 whitespace-nowrap">
           <a href="https://www.instagram.com/gumigumiland_n.n/" target="_blank" class="px-2.5 py-1.5 rounded-xl bg-peachCream text-blushPink text-xs font-extrabold">
             📸 IG
           </a>
+          <button onclick="openNotifications()" class="relative px-2.5 py-1.5 rounded-xl bg-peachCream text-xs border border-pink-200" aria-label="Avisos">
+            🔔
+            <span id="clientNotifBadge" class="hidden absolute -top-1.5 -right-1.5 bg-blushPink text-white text-[10px] font-extrabold px-1.5 rounded-full shadow">0</span>
+          </button>
           <button onclick="logout()" class="px-2.5 py-1.5 rounded-xl bg-orange-50 text-mocha text-xs font-bold border border-orange-200">
             Salir
           </button>
         </div>
       </div>
+
+      <!-- MENÚ SUPERIOR DEL CLIENTE -->
+      <nav class="mt-2.5 pt-2 border-t border-orange-100">
+        <div id="clientNavGrid" class="max-w-md mx-auto grid grid-cols-4 gap-1">
+          <button onclick="switchClientTab('card')" id="navBtn-card" class="flex flex-col items-center py-1.5 rounded-2xl text-blushPink bg-peachCream font-extrabold text-[11px]">
+            <span class="text-lg">🧶</span>
+            <span>Mi Tarjeta</span>
+          </button>
+          <button onclick="switchClientTab('order')" id="navBtn-order" class="flex flex-col items-center py-1.5 rounded-2xl text-mocha font-bold text-[11px]">
+            <span class="text-lg">📦</span>
+            <span>Mi Pedido</span>
+          </button>
+          <button onclick="switchClientTab('vip')" id="navBtn-vip" class="hidden flex-col items-center py-1.5 rounded-2xl text-amber-700 bg-amber-50/70 font-extrabold text-[11px] border border-amber-200">
+            <span class="text-lg">⭐</span>
+            <span>Cotizar VIP</span>
+          </button>
+          <button onclick="switchClientTab('pay')" id="navBtn-pay" class="flex flex-col items-center py-1.5 rounded-2xl text-mocha font-bold text-[11px]">
+            <span class="text-lg">💳</span>
+            <span>Liquidar</span>
+          </button>
+          <button onclick="switchClientTab('club')" id="navBtn-club" class="flex flex-col items-center py-1.5 rounded-2xl text-mocha font-bold text-[11px]">
+            <span class="text-lg">🧸</span>
+            <span>Cuidados</span>
+          </button>
+        </div>
+      </nav>
     </header>
 
     <!-- Contenedor de Vistas del Cliente -->
     <main class="max-w-md w-full mx-auto px-4 pt-4 space-y-5 flex-1">
 
-      <!-- PESTAÑA 1: TARJETA DE LEALTAD Y QR ÚNICO -->
+      <!-- PESTAÑA 1: TARJETA DE LEALTAD + TARJETA ESTRELLA (20 SELLOS) -->
       <div id="clientTab-card" class="space-y-4">
-        <!-- Banner del Osito Tejido -->
         <div class="bg-gradient-to-r from-teddy to-teddyLight rounded-3xl p-5 text-white gumi-shadow relative overflow-hidden">
           <div class="relative z-10 pr-16">
-            <span class="text-[10px] font-extrabold uppercase tracking-wider bg-white/25 px-2.5 py-0.5 rounded-full">
+            <span id="cardBannerBadge" class="text-[10px] font-extrabold uppercase tracking-wider bg-white/25 px-2.5 py-0.5 rounded-full">
               Tarjeta Oficial Gumi Gumiland
             </span>
             <h3 id="cardBannerName" class="text-xl font-extrabold mt-1">Sofía Hernández</h3>
@@ -247,7 +382,6 @@
           <div class="absolute right-3 bottom-1 text-6xl select-none float-anim">🧸</div>
         </div>
 
-        <!-- Tarjeta de 10 Sellos de Osito -->
         <div class="bg-white rounded-3xl p-5 border border-orange-100 gumi-shadow">
           <div class="flex items-center justify-between mb-2">
             <div>
@@ -259,28 +393,57 @@
             </span>
           </div>
 
-          <!-- Grid de 10 Casillas -->
           <div id="clientStampsGrid" class="grid grid-cols-5 gap-2.5 my-4"></div>
 
-          <!-- Cupón de Regalo al llegar a 10 -->
           <div id="clientRewardBox" class="hidden bg-gradient-to-r from-pink-100 to-amber-100 border-2 border-blushPink rounded-2xl p-4 text-center mb-3 pop-in">
             <p class="text-sm font-extrabold text-espresso">🎁 ¡FELICIDADES! TIENES UN REGALO 🎁</p>
             <p class="text-xs text-mocha font-bold mt-1">Completaste tus 10 sellos. Muestra tu código QR a Gumi Gumiland para reclamar tu Mini-Amigurumi o Llavero Conmemorativo.</p>
           </div>
 
-          <!-- Botón para abrir QR Único -->
-          <button onclick="openClientQRModal()" class="w-full py-3.5 rounded-2xl bg-blushPink hover:bg-blushDark text-white font-extrabold text-xs uppercase tracking-wider gumi-shadow transition flex items-center justify-center gap-2">
-            <span>📲 Mostrar mi Código QR para Sellar</span>
+          <button onclick="openClientQRModal('STAMP')" class="w-full py-3.5 rounded-2xl bg-blushPink hover:bg-blushDark text-white font-extrabold text-xs uppercase tracking-wider gumi-shadow transition flex items-center justify-center gap-2">
+            <span>📲 Mostrar mi Código QR Clásico (Sellos)</span>
           </button>
+        </div>
+
+        <!-- TARJETA VIP DE 20 SELLOS PARA USUARIOS ESTRELLA + QR ESTRELLA PROPIO -->
+        <div id="clientStarCardSection" class="hidden bg-gradient-to-br from-amber-50 via-white to-orange-50 rounded-3xl p-5 border-2 border-amber-300 gumi-shadow space-y-3 pop-in">
+          <div class="flex items-center justify-between">
+            <div>
+              <span class="text-[10px] font-extrabold uppercase tracking-wider bg-amber-200/80 text-amber-900 px-2.5 py-0.5 rounded-full">
+                ⭐ Nivel Usuario Estrella
+              </span>
+              <h4 class="font-extrabold text-base text-espresso mt-1">Tarjeta VIP — 20 Pedidos</h4>
+              <p class="text-xs text-mocha font-semibold">Meta especial: <strong>15% de Descuento</strong> al cumplir 20 pedidos</p>
+            </div>
+            <span id="clientStarStampCount" class="bg-amber-100 text-amber-800 font-extrabold text-sm px-3 py-1 rounded-2xl border border-amber-300">
+              0 / 20
+            </span>
+          </div>
+
+          <div id="clientStarStampsGrid" class="grid grid-cols-5 gap-2 my-3"></div>
+
+          <div id="clientStarRewardBox" class="hidden bg-gradient-to-r from-amber-200 to-yellow-100 border-2 border-amber-500 rounded-2xl p-4 text-center pop-in">
+            <p class="text-sm font-extrabold text-espresso">👑 ¡15% DE DESCUENTO DESBLOQUEADO! 👑</p>
+            <p class="text-xs text-mocha font-bold mt-1">¡Llegaste a los 20 pedidos Estrella! Tienes un 15% de descuento directo en tu próximo amigurumi.</p>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+            <button onclick="openClientQRModal('STAR')" class="w-full py-3 rounded-2xl bg-gradient-to-r from-amber-500 to-yellow-500 hover:opacity-95 text-white font-extrabold text-xs uppercase tracking-wider shadow-md flex items-center justify-center gap-1.5">
+              <span>⭐ Mostrar QR Estrella VIP</span>
+            </button>
+            <button onclick="switchClientTab('vip')" class="w-full py-3 rounded-2xl bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 font-extrabold text-xs uppercase tracking-wider flex items-center justify-center gap-1.5">
+              <span>✨ Cotizar Prioritario</span>
+            </button>
+          </div>
         </div>
       </div>
 
-      <!-- PESTAÑA 2: RASTREADOR DE PEDIDO Y GALERÍA DE FOTOS -->
+      <!-- PESTAÑA 2: RASTREADOR DE PEDIDO Y PRESUPUESTO CONDICIONAL -->
       <div id="clientTab-order" class="hidden space-y-4">
         <div class="bg-white rounded-3xl p-5 border border-orange-100 gumi-shadow">
           <div class="flex items-center justify-between mb-3">
             <div>
-              <span class="text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded-full bg-teal-50 text-mintPastel border border-teal-200">
+              <span id="clientOrderTopBadge" class="text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded-full bg-teal-50 text-mintPastel border border-teal-200">
                 Estado en Tiempo Real
               </span>
               <h3 id="clientOrderTitle" class="font-extrabold text-base text-espresso mt-1">Osito Amigurumi Personalizado</h3>
@@ -290,18 +453,103 @@
             </span>
           </div>
 
-          <!-- Línea de Tiempo del Tejido -->
-          <div id="clientTrackerSteps" class="my-5 space-y-3"></div>
+          <div id="clientQuoteResponseBanner" class="hidden mb-4 p-3.5 rounded-2xl border text-xs"></div>
 
-          <!-- Sesión de Fotos del Pedido -->
-          <div class="pt-4 border-t border-orange-100">
-            <div class="flex items-center justify-between mb-2.5">
-              <h4 class="font-extrabold text-xs uppercase tracking-wider text-blushPink">
-                📸 Sesión de Fotos de tu Pedido
-              </h4>
-              <span class="text-[11px] text-mocha font-semibold">Toca para ampliar</span>
+          <div id="clientAwaitingDepositBox" class="hidden my-4 bg-gradient-to-br from-amber-50 to-peachCream border-2 border-amber-300 rounded-3xl p-5 text-center space-y-3 pop-in">
+            <div class="w-14 h-14 rounded-2xl bg-white mx-auto flex items-center justify-center text-3xl shadow-sm">📋</div>
+            <span class="inline-block text-[10px] font-extrabold uppercase px-3 py-0.5 rounded-full bg-amber-200 text-amber-900">
+              ⏳ Presupuesto Listo • Esperando Anticipo
+            </span>
+            <h4 class="font-extrabold text-base text-espresso">¡Tu pedido fue aceptado!</h4>
+            <p class="text-xs text-mocha leading-relaxed">
+              Para comenzar a tejer tu Gumi y desbloquear el seguimiento en vivo paso a paso, es necesario cubrir el anticipo acordado:
+            </p>
+            <div class="grid grid-cols-2 gap-2 bg-white p-3.5 rounded-2xl border border-amber-200">
+              <div>
+                <p class="text-[10px] font-bold uppercase text-mocha">Presupuesto Total</p>
+                <p id="clientBudgetTotalText" class="text-base font-extrabold text-espresso">$0</p>
+              </div>
+              <div class="border-l border-amber-100">
+                <p class="text-[10px] font-extrabold uppercase text-blushPink">Anticipo para Iniciar</p>
+                <p id="clientBudgetAdvanceText" class="text-base font-extrabold text-blushPink">$0</p>
+              </div>
             </div>
-            <div id="clientPhotosContainer" class="flex gap-3 overflow-x-auto no-scrollbar pb-2"></div>
+            <button onclick="switchClientTab('pay')" class="w-full py-3.5 rounded-2xl bg-blushPink hover:bg-blushDark text-white font-extrabold text-xs uppercase tracking-wider gumi-shadow transition">
+              💳 Ir a Datos de Pago y Enviar Anticipo
+            </button>
+          </div>
+
+          <div id="clientActiveTrackerWrapper">
+            <div id="clientTrackerSteps" class="my-5 space-y-3"></div>
+
+            <div class="pt-4 border-t border-orange-100">
+              <div class="flex items-center justify-between mb-2.5">
+                <h4 class="font-extrabold text-xs uppercase tracking-wider text-blushPink">
+                  📸 Sesión de Fotos de tu Pedido
+                </h4>
+                <span class="text-[11px] text-mocha font-semibold">Toca para ampliar</span>
+              </div>
+              <div id="clientPhotosContainer" class="flex gap-3 overflow-x-auto no-scrollbar pb-2"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PESTAÑA EXCLUSIVA ESTRELLA: COTIZADOR MÚLTIPLE PRIORITARIO VIP -->
+      <div id="clientTab-vip" class="hidden space-y-4">
+        <div class="bg-white rounded-3xl p-5 border-2 border-amber-300 gumi-shadow space-y-4">
+          <div class="flex items-center gap-2.5">
+            <div class="w-11 h-11 rounded-2xl bg-amber-100 flex items-center justify-center text-2xl shrink-0">⭐</div>
+            <div>
+              <span class="text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800">
+                Fila Preferencial Gumi Club
+              </span>
+              <h3 class="font-extrabold text-base text-espresso mt-0.5">Cotizador Prioritario Estrella</h3>
+            </div>
+          </div>
+
+          <p class="text-xs text-mocha leading-relaxed">
+            Por ser <strong>Usuario Estrella</strong>, puedes enviar <strong>1, 2, 3 o más solicitudes de amigurumis al mismo tiempo</strong> y seguir el estado de cada una aquí abajo.
+          </p>
+
+          <div class="space-y-3 bg-vanilla p-4 rounded-2xl border border-amber-200">
+            <h4 class="text-xs font-extrabold uppercase text-amber-900">➕ Agregar Nueva Solicitud de Amigurumi</h4>
+            <div>
+              <label class="text-xs font-extrabold text-espresso">1. Nombre de tu Amigurumi:</label>
+              <input id="vipQuoteName" type="text" placeholder="Ej. Pochacco con gorrito de fresa" class="w-full mt-1 bg-white border border-orange-200 rounded-2xl px-3.5 py-2.5 text-sm font-bold text-espresso focus:outline-none focus:border-amber-500" />
+            </div>
+
+            <div>
+              <label class="text-xs font-extrabold text-espresso">2. Medidas aprox., colores y detalles especiales:</label>
+              <textarea id="vipQuoteDesc" rows="3" placeholder="Ej. Aprox 20 cm, colores pastel, quiero que lleve un moñito rosa en el cuello y ojitos bordados..." class="w-full mt-1 bg-white border border-orange-200 rounded-2xl px-3.5 py-2.5 text-sm font-bold text-espresso focus:outline-none focus:border-amber-500"></textarea>
+            </div>
+
+            <div>
+              <label class="text-xs font-extrabold text-espresso block mb-1.5">3. Imagen o Foto de Referencia (Opcional):</label>
+              <div class="grid grid-cols-2 gap-2">
+                <label class="cursor-pointer py-2.5 px-3 rounded-2xl border-2 border-dashed border-amber-400 bg-amber-50/60 text-center text-xs font-extrabold text-amber-800 hover:bg-amber-100 transition">
+                  🖼️ Subir de Galería
+                  <input type="file" accept="image/*" class="hidden" onchange="handleVipReferencePhoto(event)" />
+                </label>
+                <label class="cursor-pointer py-2.5 px-3 rounded-2xl border-2 border-amber-400 bg-white text-center text-xs font-extrabold text-amber-800 hover:bg-amber-50 transition">
+                  📷 Tomar Foto
+                  <input type="file" accept="image/*" capture="environment" class="hidden" onchange="handleVipReferencePhoto(event)" />
+                </label>
+              </div>
+              <div id="vipPhotoPreviewBox" class="hidden mt-3 relative w-32 h-32 rounded-2xl overflow-hidden border-2 border-amber-300 mx-auto">
+                <img id="vipPhotoPreviewImg" src="" class="w-full h-full object-cover" alt="Referencia" />
+                <button type="button" onclick="clearVipReferencePhoto()" class="absolute top-1 right-1 bg-black/70 text-white rounded-full w-6 h-6 text-xs font-extrabold">✕</button>
+              </div>
+            </div>
+
+            <button onclick="submitVipQuoteRequest()" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-amber-500 to-blushPink text-white font-extrabold text-xs uppercase tracking-wider gumi-shadow transition">
+              🚀 Enviar Solicitud a la Bandeja de Gumi Gumiland
+            </button>
+          </div>
+
+          <div class="space-y-2.5 pt-2">
+            <h4 class="text-xs font-extrabold uppercase tracking-wider text-espresso">📩 Mis Solicitudes y Respuestas</h4>
+            <div id="clientVipRequestsList" class="space-y-2.5"></div>
           </div>
         </div>
       </div>
@@ -309,16 +557,16 @@
       <!-- PESTAÑA 3: CENTRO DE LIQUIDACIÓN Y MENSAJE DIRECTO -->
       <div id="clientTab-pay" class="hidden space-y-4">
         <div class="bg-white rounded-3xl p-5 border border-orange-100 gumi-shadow">
-          <h3 class="font-extrabold text-base text-espresso">💳 Liquidación de tu Pedido</h3>
-          <p class="text-xs text-mocha mb-4">Revisa tu saldo pendiente y transfiere con un toque.</p>
+          <h3 class="font-extrabold text-base text-espresso">💳 Liquidación y Anticipo de tu Pedido</h3>
+          <p class="text-xs text-mocha mb-4">Revisa tu presupuesto, anticipo requerido o saldo pendiente y transfiere con un toque.</p>
 
-          <div class="grid grid-cols-3 gap-2 bg-vanilla p-3.5 rounded-2xl border border-orange-100 text-center mb-4">
+          <div class="grid grid-cols-3 gap-2 bg-vanilla p-3.5 rounded-2xl border border-orange-100 text-center mb-3">
             <div>
               <p class="text-[10px] text-mocha font-bold uppercase">Total</p>
               <p id="clientTotalPay" class="font-extrabold text-sm text-espresso">$0</p>
             </div>
             <div class="border-x border-orange-100">
-              <p class="text-[10px] text-mocha font-bold uppercase">Anticipo</p>
+              <p class="text-[10px] text-mocha font-bold uppercase">Pagado / Anticipo</p>
               <p id="clientAdvancePay" class="font-extrabold text-sm text-mintPastel">$0</p>
             </div>
             <div>
@@ -327,7 +575,8 @@
             </div>
           </div>
 
-          <!-- Tarjeta Bancaria Oficial -->
+          <div id="clientRequiredAdvanceNote" class="hidden mb-4 bg-amber-50 border border-amber-300 rounded-2xl p-3 text-xs text-amber-900 font-bold text-center"></div>
+
           <div class="bg-gradient-to-br from-espresso to-teddyDark text-white rounded-2xl p-4 mb-4 gumi-shadow">
             <div class="flex justify-between items-center text-xs opacity-85 mb-2">
               <span id="clientBankName" class="font-extrabold">Transferencia Bancaria</span>
@@ -335,7 +584,7 @@
             </div>
             <p id="clientClabeNumber" class="font-mono font-extrabold text-sm tracking-wider mb-3">012 180 01548963214 7</p>
             <div class="flex items-center justify-between">
-              <span class="text-[11px] opacity-85">Copia la cuenta para liquidar</span>
+              <span class="text-[11px] opacity-85">Copia la cuenta para transferir</span>
               <button onclick="copyBankClabe()" class="bg-white/20 hover:bg-white/30 text-white text-xs font-extrabold px-3 py-1.5 rounded-xl transition">
                 📋 Copiar CLABE
               </button>
@@ -343,7 +592,7 @@
           </div>
 
           <button onclick="openWhatsAppDirect()" class="w-full py-3.5 rounded-2xl bg-blushPink hover:bg-blushDark text-white font-extrabold text-xs uppercase tracking-wider gumi-shadow transition flex items-center justify-center gap-2">
-            <span>💬 Enviar Comprobante o Mensaje por WhatsApp</span>
+            <span>💬 Enviar Comprobante de Anticipo / Pago por WhatsApp</span>
           </button>
         </div>
       </div>
@@ -351,7 +600,14 @@
       <!-- PESTAÑA 4: CERTIFICADOS Y COMUNIDAD GUMI GUMILAND -->
       <div id="clientTab-club" class="hidden space-y-4">
         <div class="bg-white rounded-3xl p-5 border border-orange-100 gumi-shadow text-center">
-          <div class="w-16 h-16 rounded-full bg-peachCream mx-auto flex items-center justify-center text-3xl mb-2">🧸</div>
+          <div class="w-20 h-20 rounded-2xl bg-peachCream mx-auto flex items-center justify-center text-3xl mb-2 overflow-hidden gumi-shadow border-2 border-white">
+            <img 
+              src="icons/icon-192.jpg" 
+              onerror="if(!this.dataset.t){this.dataset.t='1';this.src='icons/logo.jpg';}else if(this.dataset.t==='1'){this.dataset.t='2';this.src='icons/apple-touch-icon.png';}else{this.style.display='none';}" 
+              class="w-full h-full object-cover" 
+              alt="Gumi Club" 
+            />
+          </div>
           <span class="text-[10px] font-extrabold uppercase px-3 py-0.5 rounded-full bg-orange-50 text-teddy border border-orange-200">
             Certificado Oficial de Adopción
           </span>
@@ -368,207 +624,504 @@
           <a href="https://www.instagram.com/gumigumiland_n.n/" target="_blank" class="mt-4 w-full py-3 rounded-2xl bg-gradient-to-r from-purple-500 via-pink-500 to-orange-400 text-white font-extrabold text-xs uppercase tracking-wider inline-flex items-center justify-center gap-2 gumi-shadow">
             <span>📸 Etiquétanos en Instagram @gumigumiland_n.n</span>
           </a>
+
+          <div onclick="openArkadenModal()" class="cursor-pointer mt-4 pt-3 border-t border-orange-100/80 flex items-center justify-center gap-2 opacity-80 hover:opacity-100 transition">
+            <img 
+              src="icons/arkaden.jpg" 
+              onerror="this.style.display='none';" 
+              alt="Arkaden" 
+              class="h-5 w-auto rounded object-contain" 
+            />
+            <span class="text-[10px] font-extrabold text-mocha tracking-wider uppercase">✨ Arkaden Official App</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- HISTORIAL DE MOVIMIENTOS DEL CLIENTE -->
+      <div id="clientTab-history" class="hidden space-y-4">
+        <div class="bg-white rounded-3xl p-5 border border-orange-100 gumi-shadow">
+          <h4 class="font-extrabold text-sm text-espresso uppercase tracking-wider mb-2">🧾 Mi Historial</h4>
+          <div id="clientHistory"></div>
         </div>
       </div>
 
     </main>
 
-    <!-- BARRA DE NAVEGACIÓN INFERIOR NATIVA DEL CLIENTE -->
-    <nav class="fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-orange-100 px-3 py-2">
-      <div class="max-w-md mx-auto grid grid-cols-4 gap-1">
-        <button onclick="switchClientTab('card')" id="navBtn-card" class="flex flex-col items-center py-1.5 rounded-2xl text-blushPink bg-peachCream font-extrabold text-[11px]">
-          <span class="text-lg">🧶</span>
-          <span>Mi Tarjeta</span>
-        </button>
-        <button onclick="switchClientTab('order')" id="navBtn-order" class="flex flex-col items-center py-1.5 rounded-2xl text-mocha font-bold text-[11px]">
-          <span class="text-lg">📦</span>
-          <span>Mi Pedido</span>
-        </button>
-        <button onclick="switchClientTab('pay')" id="navBtn-pay" class="flex flex-col items-center py-1.5 rounded-2xl text-mocha font-bold text-[11px]">
-          <span class="text-lg">💳</span>
-          <span>Liquidar</span>
-        </button>
-        <button onclick="switchClientTab('club')" id="navBtn-club" class="flex flex-col items-center py-1.5 rounded-2xl text-mocha font-bold text-[11px]">
-          <span class="text-lg">🧸</span>
-          <span>Cuidados</span>
-        </button>
-      </div>
-    </nav>
+    <!-- FOOTER SUTIL EN LA VISTA DEL CLIENTE -->
+    <footer class="max-w-md w-full mx-auto px-4 pt-6 pb-2 text-center">
+      <button 
+        type="button"
+        onclick="openArkadenModal()" 
+        class="w-full py-2.5 px-4 rounded-2xl stitch-border bg-white/80 hover:bg-white border border-orange-200/80 gumi-shadow flex items-center justify-center gap-2.5 transition group"
+      >
+        <img 
+          src="icons/arkaden.jpg" 
+          onerror="this.style.display='none';" 
+          alt="Arkaden" 
+          class="h-7 w-auto rounded-lg object-contain shadow-sm" 
+        />
+        <span class="text-[11px] font-extrabold text-mocha group-hover:text-espresso transition">
+          Desarrollado con 🧶 por <strong class="text-espresso underline decoration-pink-300">Arkaden</strong> • Original Product
+        </span>
+      </button>
+    </footer>
   </div>
 
 
   <!-- =================================================================== -->
-  <!-- PANTALLA 3: "APP MADRE" — PANEL EXCLUSIVO DE EMPRENDEDORA           -->
+  <!-- PANTALLA 3: "APP MADRE" CON NAVEGACIÓN POR PESTAÑAS                 -->
   <!-- =================================================================== -->
-  <div id="adminAppWrapper" class="hidden flex-1 flex flex-col pb-16">
+  <div id="adminAppWrapper" class="hidden flex-1 flex flex-col pb-12">
     
-    <header class="sticky top-0 z-30 bg-espresso text-white px-4 py-3.5 shadow-md">
+    <header class="sticky top-0 z-30 bg-vanilla/95 backdrop-blur-md border-b border-orange-200 px-4 pt-3 pb-2 shadow-sm">
       <div class="max-w-xl mx-auto flex items-center justify-between">
         <div class="flex items-center gap-2.5">
-          <span class="text-2xl">👑</span>
+          <div class="w-10 h-10 rounded-2xl bg-peachCream border border-pink-200 flex items-center justify-center text-xl shadow overflow-hidden">
+            <img 
+              id="customBrandLogoAdminHeader"
+              src="icons/icon-192.jpg" 
+              onerror="if(!this.dataset.t){this.dataset.t='1';this.src='icons/logo.jpg';}else if(this.dataset.t==='1'){this.dataset.t='2';this.src='icons/apple-touch-icon.png';}else{this.style.display='none';}" 
+              class="w-full h-full object-cover" 
+              alt="Gumi Club Admin" 
+            />
+          </div>
           <div>
-            <h2 class="font-extrabold text-base leading-tight">App Madre — Gumi Gumiland</h2>
-            <p class="text-[11px] text-teddyLight font-semibold">Control de Clientes, Escáner QR y Pedidos en Vivo</p>
+            <h2 class="font-extrabold text-base text-espresso leading-tight">App Madre — Gumi Gumiland</h2>
+            <p class="text-[11px] text-mocha font-bold">Clienta activa: <span id="adminHeaderActiveClient" class="text-blushPink font-extrabold">—</span></p>
           </div>
         </div>
-        <button onclick="logout()" class="px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-xs font-extrabold">
-          Cerrar Sesión
-        </button>
+        <div class="flex items-center gap-1.5 shrink-0 whitespace-nowrap">
+          <button onclick="toggleCameraScanner()" class="px-3 py-1.5 rounded-xl bg-blushPink text-white text-xs font-extrabold shadow-sm flex items-center gap-1">
+            <span>📷 QR</span>
+          </button>
+          <button onclick="openNotifications()" class="relative px-2.5 py-1.5 rounded-xl bg-peachCream text-xs border border-pink-200" aria-label="Avisos">
+            🔔
+            <span id="adminNotifBadge" class="hidden absolute -top-1.5 -right-1.5 bg-blushPink text-white text-[10px] font-extrabold px-1.5 rounded-full shadow">0</span>
+          </button>
+          <button onclick="logout()" class="px-2.5 py-1.5 rounded-xl bg-orange-50 text-mocha border border-orange-200 text-xs font-extrabold">
+            Salir
+          </button>
+        </div>
       </div>
+
+      <nav class="mt-2.5 pt-2 border-t border-orange-100">
+        <div class="max-w-xl mx-auto grid grid-cols-5 gap-1">
+          <button onclick="switchAdminTab('catalog')" id="adminNavBtn-catalog" class="flex flex-col items-center py-1.5 rounded-2xl text-blushPink bg-peachCream font-extrabold text-[11px] transition">
+            <span class="text-lg">👥</span>
+            <span>Catálogo y QR</span>
+          </button>
+          <button onclick="switchAdminTab('inbox')" id="adminNavBtn-inbox" class="relative flex flex-col items-center py-1.5 rounded-2xl text-mocha font-bold text-[11px] transition">
+            <span class="text-lg">📩</span>
+            <span>Bandeja VIP</span>
+            <span id="adminInboxBadgeCount" class="hidden absolute top-1 right-3 bg-blushPink text-white text-[10px] font-extrabold px-1.5 py-0.2 rounded-full shadow">0</span>
+          </button>
+          <button onclick="switchAdminTab('quotes')" id="adminNavBtn-quotes" class="flex flex-col items-center py-1.5 rounded-2xl text-mocha font-bold text-[11px] transition">
+            <span class="text-lg">🧮</span>
+            <span>Cotizar</span>
+          </button>
+          <button onclick="switchAdminTab('order')" id="adminNavBtn-order" class="flex flex-col items-center py-1.5 rounded-2xl text-mocha font-bold text-[11px] transition">
+            <span class="text-lg">🧶</span>
+            <span>Pedido y Fotos</span>
+          </button>
+          <button onclick="switchAdminTab('settings')" id="adminNavBtn-settings" class="flex flex-col items-center py-1.5 rounded-2xl text-mocha font-bold text-[11px] transition">
+            <span class="text-lg">⚙️</span>
+            <span>Ajustes / Hist.</span>
+          </button>
+        </div>
+      </nav>
     </header>
 
-    <main class="max-w-xl w-full mx-auto px-4 pt-5 space-y-5">
+    <main class="max-w-xl w-full mx-auto px-4 pt-4 space-y-5 flex-1">
 
-      <!-- MÓDULO 1: ESCÁNER DE CÁMARA REAL Y SELECTOR DE CLIENTES -->
-      <section class="bg-white rounded-3xl p-5 border border-orange-200 gumi-shadow space-y-4">
-        <div class="flex items-center justify-between">
-          <div>
-            <h3 class="font-extrabold text-sm text-espresso uppercase tracking-wider">📲 1. Escanear o Seleccionar Cliente</h3>
-            <p class="text-xs text-mocha">Escanea el código QR del cliente con tu cámara o elígelo de la lista.</p>
-          </div>
-          <button onclick="toggleCameraScanner()" class="px-3.5 py-2 rounded-2xl bg-blushPink text-white font-extrabold text-xs gumi-shadow flex items-center gap-1.5">
-            <span>📷 Escanear QR</span>
-          </button>
+      <!-- LECTOR QR UNIVERSAL DUAL -->
+      <div id="qrReaderBox" class="hidden bg-white p-4 rounded-3xl border-2 border-blushPink gumi-shadow pop-in">
+        <div class="flex items-center justify-between mb-2">
+          <p class="text-xs font-extrabold text-espresso">📷 Escáner Dual Activo (Detecta Sello Clásico 🧸 o Estrella VIP ⭐)</p>
+          <button onclick="stopCameraScanner()" class="text-xs font-extrabold text-blushPink">Cerrar ✕</button>
         </div>
+        <div id="qr-reader" class="w-full rounded-2xl overflow-hidden"></div>
+      </div>
 
-        <!-- Contenedor del Lector de Cámara en Vivo -->
-        <div id="qrReaderBox" class="hidden bg-vanilla p-3 rounded-2xl border-2 border-blushPink">
-          <div id="qr-reader" class="w-full rounded-xl overflow-hidden"></div>
-          <button onclick="stopCameraScanner()" class="mt-2 w-full py-2 rounded-xl bg-espresso text-white text-xs font-bold">
-            Cerrar Cámara
-          </button>
-        </div>
-
-        <!-- Selector de Cliente Registrado -->
-        <div>
-          <label class="text-xs font-extrabold text-mocha">Cliente seleccionado actualmente:</label>
-          <select id="adminClientSelector" onchange="selectAdminClient(this.value)" class="w-full mt-1 bg-vanilla border-2 border-teddyLight rounded-2xl px-3.5 py-2.5 text-sm font-extrabold text-espresso focus:outline-none focus:border-teddy"></select>
-        </div>
-
-        <!-- Botones Rápidos de Sellado -->
-        <div class="bg-peachCream/70 p-4 rounded-2xl border border-pink-200 flex flex-col sm:flex-row items-center justify-between gap-3">
-          <div>
-            <p class="text-xs font-extrabold text-espresso">Sellos actuales: <span id="adminSelectedStamps" class="text-blushPink text-base">0 / 10</span></p>
-            <p class="text-[11px] text-mocha">ID QR: <span id="adminSelectedQrId" class="font-mono font-bold">GUMI-0000</span></p>
-          </div>
-          <div class="flex gap-2 w-full sm:w-auto">
-            <button onclick="adminAddStampToSelected()" class="flex-1 sm:flex-initial px-4 py-2.5 rounded-xl bg-blushPink hover:bg-blushDark text-white font-extrabold text-xs shadow">
-              ➕ Sellar (+1)
-            </button>
-            <button onclick="adminResetSelectedStamps()" class="px-3 py-2.5 rounded-xl bg-white text-mocha border border-pink-200 font-bold text-xs">
-              🔄 Canjear / 0
+      <!-- PESTAÑA ADMIN 1: CATÁLOGO DE CLIENTES, SELLOS Y NOTAS -->
+      <div id="adminTab-catalog" class="space-y-4">
+        <section class="bg-white rounded-3xl p-5 border border-orange-200 gumi-shadow space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h3 class="font-extrabold text-sm text-espresso uppercase tracking-wider">👥 Directorio de Clientas Gumi Club</h3>
+              <p id="adminClientCount" class="text-[11px] font-extrabold text-blushPink mt-0.5">0 clientas registradas</p>
+            </div>
+            <button onclick="toggleCameraScanner()" class="px-3.5 py-2 rounded-2xl bg-blushPink text-white font-extrabold text-xs gumi-shadow flex items-center gap-1.5 shrink-0">
+              <span>📷 Escanear QR Dual</span>
             </button>
           </div>
-        </div>
-      </section>
 
-      <!-- MÓDULO 2: GESTIÓN DEL PEDIDO, FOTOS Y NOTIFICACIONES -->
-      <section class="bg-white rounded-3xl p-5 border border-orange-200 gumi-shadow space-y-3.5">
-        <h3 class="font-extrabold text-sm text-espresso uppercase tracking-wider">🧶 2. Pedido y Sesión de Fotos del Cliente</h3>
+          <div class="space-y-2">
+            <div class="relative">
+              <input 
+                id="adminSearchInput" 
+                type="text" 
+                oninput="renderAdminCatalog()" 
+                placeholder="🔍 Buscar por nombre, WhatsApp o código GUMI-..." 
+                class="w-full bg-vanilla border-2 border-orange-200 rounded-2xl pl-4 pr-9 py-2.5 text-xs font-bold text-espresso focus:outline-none focus:border-blushPink"
+              />
+              <button onclick="clearAdminSearch()" class="absolute right-3 top-2.5 text-mocha text-xs font-extrabold">✕</button>
+            </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1">
+              <button onclick="setAdminCatalogFilter('ALL')" id="catFilter-ALL" class="px-3 py-1 rounded-xl text-[11px] font-extrabold bg-espresso text-white shrink-0">Todas</button>
+              <button onclick="setAdminCatalogFilter('ACTIVE')" id="catFilter-ACTIVE" class="px-3 py-1 rounded-xl text-[11px] font-bold bg-vanilla text-mocha border border-orange-200 shrink-0">🟢 Activas</button>
+              <button onclick="setAdminCatalogFilter('PAUSED')" id="catFilter-PAUSED" class="px-3 py-1 rounded-xl text-[11px] font-bold bg-vanilla text-mocha border border-orange-200 shrink-0">⏸️ Pausadas</button>
+              <button onclick="setAdminCatalogFilter('STAR')" id="catFilter-STAR" class="px-3 py-1 rounded-xl text-[11px] font-bold bg-vanilla text-mocha border border-orange-200 shrink-0">⭐ Estrella VIP</button>
+              <button onclick="setAdminCatalogFilter('QUOTE')" id="catFilter-QUOTE" class="px-3 py-1 rounded-xl text-[11px] font-bold bg-vanilla text-mocha border border-orange-200 shrink-0">📩 Con Solicitud</button>
+            </div>
+          </div>
+
+          <div id="adminCatalogList" class="max-h-60 overflow-y-auto space-y-2 pr-1"></div>
+
+          <div id="adminSelectedProfileCard" class="bg-vanilla p-4 rounded-2xl border-2 border-teddyLight space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-orange-100 pb-2.5">
+              <div>
+                <div class="flex items-center gap-1.5">
+                  <h4 id="adminSelNameTitle" class="font-extrabold text-sm text-espresso">—</h4>
+                  <span id="adminSelStarBadge" class="hidden text-[10px] font-extrabold bg-amber-200 text-amber-900 px-2 py-0.5 rounded-full">⭐ Estrella</span>
+                </div>
+                <p class="text-[11px] text-mocha font-semibold">
+                  ID: <span id="adminSelectedQrId" class="font-mono font-bold">GUMI-0000</span> · Tel: <span id="adminSelectedPhoneText">—</span>
+                </p>
+              </div>
+
+              <div class="flex items-center gap-1.5">
+                <button onclick="openQuickNoteModal()" class="px-2.5 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 font-extrabold text-[11px] flex items-center gap-1">
+                  <span>📝 Nota</span>
+                </button>
+                <button onclick="adminContactSelectedClient()" class="px-2.5 py-1.5 rounded-xl bg-teal-50 text-mintPastel border border-teal-200 font-extrabold text-[11px]">
+                  💬 WA
+                </button>
+                <button onclick="adminDeleteSelectedUser()" title="Eliminar del Club" class="px-2.5 py-1.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 font-extrabold text-[11px]">
+                  🗑️
+                </button>
+              </div>
+            </div>
+
+            <div onclick="openQuickNoteModal()" class="cursor-pointer bg-white hover:bg-amber-50/40 p-2.5 rounded-xl border border-orange-200 flex items-center justify-between gap-2 transition">
+              <p class="text-xs text-mocha truncate">
+                <strong class="text-espresso">📌 Nota:</strong> <span id="adminQuickNotePreview" class="italic">Sin nota registrada (Toca para escribir una nota rápida)</span>
+              </p>
+              <span class="text-[10px] font-extrabold text-teddy shrink-0">Editar ✎</span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+              <div>
+                <label class="text-[11px] font-extrabold text-mocha uppercase">Estado de Actividad:</label>
+                <select id="adminClientStatusSelect" onchange="adminUpdateClientMeta()" class="w-full mt-1 bg-white border border-orange-200 rounded-xl px-3 py-2 text-xs font-extrabold text-espresso">
+                  <option value="activo">🟢 Activo</option>
+                  <option value="pausado">⏸️ Pausado</option>
+                  <option value="personalizado">🏷️ Etiqueta Personalizada</option>
+                </select>
+              </div>
+              <div>
+                <label class="text-[11px] font-extrabold text-mocha uppercase">Etiqueta Corta (Opcional):</label>
+                <div class="flex gap-1.5 mt-1">
+                  <input id="adminClientCustomTag" type="text" placeholder="Ej. Entregas Metro / VIP" class="w-full bg-white border border-orange-200 rounded-xl px-3 py-1.5 text-xs font-bold text-espresso" />
+                  <button onclick="adminUpdateClientMeta()" class="px-3 py-1.5 rounded-xl bg-espresso text-white text-xs font-extrabold">OK</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="bg-peachCream/80 p-3.5 rounded-2xl border border-pink-200 space-y-3">
+              <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
+                <div>
+                  <p class="text-xs font-extrabold text-espresso">🧶 Tarjeta Clásica: <span id="adminSelectedStamps" class="text-blushPink text-sm">0 / 10</span></p>
+                </div>
+                <div class="flex gap-1.5 w-full sm:w-auto">
+                  <button onclick="adminAddStampToSelected()" class="flex-1 sm:flex-initial px-3.5 py-2 rounded-xl bg-blushPink hover:bg-blushDark text-white font-extrabold text-xs shadow">
+                    ➕ Sellar Clásico (+1)
+                  </button>
+                  <button onclick="adminResetSelectedStamps()" class="px-3 py-2 rounded-xl bg-white text-mocha border border-pink-200 font-bold text-xs">
+                    🔄 0/10
+                  </button>
+                </div>
+              </div>
+
+              <div class="pt-2.5 border-t border-pink-200/80 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
+                <label class="flex items-center gap-2 cursor-pointer">
+                  <input id="adminClientIsStarToggle" type="checkbox" onchange="adminToggleStarRole(this.checked)" class="w-4 h-4 accent-amber-500 rounded" />
+                  <span class="text-xs font-extrabold text-espresso">⭐ Asignar como Usuario Estrella (VIP)</span>
+                </label>
+
+                <div id="adminStarStampsControls" class="hidden items-center gap-1.5 w-full sm:w-auto justify-end">
+                  <span id="adminSelectedStarStamps" class="text-xs font-extrabold text-amber-800 bg-amber-100 px-2.5 py-1 rounded-lg border border-amber-300">0 / 20</span>
+                  <button onclick="adminAddStarStampToSelected()" class="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-extrabold text-xs shadow">
+                    ⭐ +1 Estrella
+                  </button>
+                  <button onclick="adminResetStarStamps()" class="px-2.5 py-1.5 rounded-xl bg-white text-amber-900 border border-amber-300 font-bold text-xs">
+                    🔄 0/20
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <button onclick="switchAdminTab('order')" class="w-full py-2.5 rounded-xl bg-teddy text-white font-extrabold text-xs uppercase tracking-wider">
+              🧶 Ir al Pedido y Fotos de esta Clienta →
+            </button>
+          </div>
+        </section>
+      </div>
+
+      <!-- PESTAÑA ADMIN 2: BANDEJA VIP DE SOLICITUDES MÚLTIPLES -->
+      <div id="adminTab-inbox" class="hidden space-y-4">
+        <section class="bg-white rounded-3xl p-5 border-2 border-amber-300 gumi-shadow space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <span class="text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900">
+                Solicitudes Prioritarias & Pedidos en Curso
+              </span>
+              <h3 class="font-extrabold text-base text-espresso mt-1">📩 Bandeja de Solicitudes VIP</h3>
+              <p class="text-xs text-mocha">
+                Si un cliente pide 2 o 3 amigurumis al mismo tiempo, todos aparecen aquí. Al <strong>Rechazar</strong> se eliminan de inmediato; al <strong>Aceptar</strong> permanecen aquí hasta que presiones <strong>"🏁 Pedido Finalizado"</strong>.
+              </p>
+            </div>
+          </div>
+
+          <div id="adminAllRequestsContainer" class="space-y-4"></div>
+        </section>
+      </div>
+
+      <!-- PESTAÑA ADMIN: COTIZACIONES (la dibuja cotizaciones.js) -->
+      <div id="adminTab-quotes" class="hidden space-y-4">
+        <div id="gumiQuotesRoot"></div>
+      </div>
+
+      <!-- PESTAÑA ADMIN 3: PEDIDO, PRESUPUESTO, ANTICIPO Y FOTOS -->
+      <div id="adminTab-order" class="hidden space-y-4">
+        <section class="bg-white rounded-3xl p-5 border border-orange-200 gumi-shadow space-y-4">
+          <div class="flex items-center justify-between border-b border-orange-100 pb-3">
+            <div>
+              <span class="text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded-full bg-peachCream text-blushPink">
+                Gestión de Pedido en Tiempo Real
+              </span>
+              <h3 class="font-extrabold text-base text-espresso mt-0.5">🧶 Pedido de: <span id="adminOrderClientName" class="text-teddy">—</span></h3>
+            </div>
+            <button onclick="switchAdminTab('catalog')" class="px-3 py-1.5 rounded-xl bg-vanilla border border-orange-200 text-xs font-bold text-mocha">
+              Cambiar Clienta
+            </button>
+          </div>
+
           <div>
             <label class="text-xs font-bold text-mocha">Amigurumi encargado:</label>
             <input id="adminOrderTitleInput" type="text" class="w-full mt-1 bg-vanilla border border-orange-200 rounded-xl px-3 py-2 text-sm font-bold text-espresso" />
           </div>
-          <div>
-            <label class="text-xs font-bold text-mocha">Fecha de entrega:</label>
-            <input id="adminOrderDateInput" type="text" placeholder="Ej. Viernes 24 Oct" class="w-full mt-1 bg-vanilla border border-orange-200 rounded-xl px-3 py-2 text-sm font-bold text-espresso" />
-          </div>
-        </div>
 
-        <div>
-          <label class="text-xs font-bold text-mocha">Etapa del pedido (Actualiza en vivo al cliente):</label>
-          <select id="adminOrderStepInput" class="w-full mt-1 bg-peachCream border border-pink-300 rounded-xl px-3 py-2.5 text-sm font-extrabold text-blushPink">
-            <option value="0">1️⃣ Pedido confirmado (En fila de espera)</option>
-            <option value="1">2️⃣ Tejiendo el cuerpo de tu Gumi 🧶</option>
-            <option value="2">3️⃣ Bordando detalles y carita ✨</option>
-            <option value="3">4️⃣ ¡Sesión de fotos lista! Mira tu galería 📸</option>
-            <option value="4">5️⃣ ¡Tu Gumi está listo para entrega! 🎁</option>
-          </select>
-        </div>
+          <div class="bg-amber-50/70 p-4 rounded-2xl border-2 border-amber-300 space-y-3">
+            <h4 class="text-xs font-extrabold uppercase text-amber-900 flex items-center gap-1.5">
+              <span>💰</span> Presupuesto, Anticipo y Estatus del Pedido
+            </h4>
+            <p class="text-[11px] text-mocha">
+              Mientras esté en <strong>"⏳ Esperando Anticipo"</strong>, la clienta solo verá la tarjeta con su presupuesto. Cuando cambies a <strong>"💰 Anticipo Recibido"</strong> (o cualquier etapa del tejido), se abrirá automáticamente su rastreador en vivo.
+            </p>
 
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="text-xs font-bold text-mocha">Total del Pedido ($):</label>
-            <input id="adminTotalInput" type="number" class="w-full mt-1 bg-vanilla border border-orange-200 rounded-xl px-3 py-2 text-sm font-bold" />
-          </div>
-          <div>
-            <label class="text-xs font-bold text-mocha">Anticipo Recibido ($):</label>
-            <input id="adminAdvanceInput" type="number" class="w-full mt-1 bg-vanilla border border-orange-200 rounded-xl px-3 py-2 text-sm font-bold" />
-          </div>
-        </div>
-
-        <!-- Subir Foto del Pedido -->
-        <div class="pt-2">
-          <label class="block cursor-pointer">
-            <div class="w-full py-3 px-4 rounded-2xl border-2 border-dashed border-blushPink bg-peachCream/40 text-center text-xs font-extrabold text-blushPink hover:bg-peachCream transition">
-              📸 Subir Foto Real del Pedido a la Cuenta del Cliente
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <div>
+                <label class="text-[11px] font-extrabold text-espresso">Presupuesto Total ($):</label>
+                <input id="adminTotalInput" type="number" class="w-full mt-1 bg-white border border-amber-300 rounded-xl px-3 py-2 text-sm font-extrabold text-espresso" />
+              </div>
+              <div>
+                <label class="text-[11px] font-extrabold text-blushPink">Anticipo Requerido ($):</label>
+                <input id="adminRequiredAdvanceInput" type="number" placeholder="Ej. 300" class="w-full mt-1 bg-white border border-pink-300 rounded-xl px-3 py-2 text-sm font-extrabold text-blushPink" />
+              </div>
+              <div>
+                <label class="text-[11px] font-extrabold text-mintPastel">Anticipo ya Pagado ($):</label>
+                <input id="adminAdvanceInput" type="number" class="w-full mt-1 bg-white border border-teal-300 rounded-xl px-3 py-2 text-sm font-extrabold text-mintPastel" />
+              </div>
             </div>
-            <input type="file" accept="image/*" class="hidden" onchange="adminUploadOrderPhoto(event)" />
-          </label>
-        </div>
 
-        <button onclick="adminSaveClientOrder()" class="w-full py-3.5 rounded-2xl bg-teddy hover:bg-teddyDark text-white font-extrabold text-xs uppercase tracking-wider gumi-shadow transition">
-          🔔 Guardar Cambios y Notificar al Cliente en Tiempo Real
-        </button>
-      </section>
-
-      <!-- MÓDULO 3: PERSONALIZACIÓN DE MARCA (@gumigumiland_n.n) Y CUENTA BANCARIA -->
-      <section class="bg-white rounded-3xl p-5 border border-orange-200 gumi-shadow space-y-3.5">
-        <h3 class="font-extrabold text-sm text-espresso uppercase tracking-wider">🎨 3. Configuración Global de Gumi Gumiland</h3>
-        
-        <div>
-          <label class="text-xs font-bold text-mocha">Subir Foto de Perfil Oficial de @gumigumiland_n.n (Opcional):</label>
-          <input type="file" accept="image/*" onchange="adminUploadBrandLogo(event)" class="w-full mt-1 text-xs text-mocha file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-extrabold file:bg-peachCream file:text-blushPink" />
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label class="text-xs font-bold text-mocha">Cuenta CLABE / Tarjeta Oficial:</label>
-            <input id="adminGlobalClabe" type="text" class="w-full mt-1 bg-vanilla border border-orange-200 rounded-xl px-3 py-2 text-xs font-mono font-bold" />
+            <div>
+              <label class="text-xs font-extrabold text-espresso">Viñeta de Estatus (Controla qué ve la clienta):</label>
+              <select id="adminOrderStepInput" onchange="handleAdminStepSelectorChange(this.value)" class="w-full mt-1 bg-white border-2 border-blushPink rounded-xl px-3 py-2.5 text-sm font-extrabold text-espresso">
+                <option value="-1">⏳ Presupuesto enviado (Esperando Anticipo para iniciar)</option>
+                <option value="0">💰 Anticipo Recibido — 1️⃣ Pedido confirmado (Abrir Rastreador)</option>
+                <option value="1">2️⃣ Tejiendo el cuerpo de tu Gumi 🧶</option>
+                <option value="2">3️⃣ Bordando detalles y carita ✨</option>
+                <option value="3">4️⃣ ¡Sesión de fotos lista! Mira tu galería 📸</option>
+                <option value="4">5️⃣ ¡Tu Gumi está listo para entrega! 🎁</option>
+              </select>
+            </div>
           </div>
-          <div>
-            <label class="text-xs font-bold text-mocha">WhatsApp del Negocio (10 dígitos):</label>
-            <input id="adminGlobalWhatsapp" type="tel" class="w-full mt-1 bg-vanilla border border-orange-200 rounded-xl px-3 py-2 text-xs font-bold" />
-          </div>
-        </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label class="text-xs font-bold text-mocha">Banco Receptor:</label>
-            <input id="adminGlobalBank" type="text" class="w-full mt-1 bg-vanilla border border-orange-200 rounded-xl px-3 py-2 text-xs font-bold" />
-          </div>
-          <div>
-            <label class="text-xs font-bold text-mocha">Cambiar Contraseña Maestra:</label>
-            <input id="adminGlobalPassword" type="text" class="w-full mt-1 bg-vanilla border border-orange-200 rounded-xl px-3 py-2 text-xs font-bold" />
-          </div>
-        </div>
+          <div class="bg-vanilla p-3.5 rounded-2xl border border-orange-200 space-y-2.5">
+            <label class="text-xs font-extrabold text-espresso block">📅 Fecha de Entrega y Recordatorio en Calendario:</label>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <div>
+                <span class="text-[10px] font-bold text-mocha">Seleccionar día en calendario:</span>
+                <input id="adminOrderDateISO" type="date" onchange="syncDateInputFromISO(this.value)" class="w-full mt-0.5 bg-white border border-orange-200 rounded-xl px-3 py-2 text-xs font-extrabold text-espresso" />
+              </div>
+              <div>
+                <span class="text-[10px] font-bold text-mocha">Texto visible para el cliente:</span>
+                <input id="adminOrderDateInput" type="text" placeholder="Ej. Sáb 28 Oct" class="w-full mt-0.5 bg-white border border-orange-200 rounded-xl px-3 py-2 text-xs font-bold text-espresso" />
+              </div>
+            </div>
 
-        <button onclick="adminSaveGlobalSettings()" class="w-full py-3 rounded-2xl bg-espresso text-white font-extrabold text-xs uppercase tracking-wider">
-          💾 Guardar Configuración del Negocio
-        </button>
-      </section>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+              <button type="button" onclick="adminScheduleCalendar('ICS')" class="py-2.5 px-3 rounded-xl bg-peachCream hover:bg-pink-100 text-blushPink border border-pink-200 font-extrabold text-xs flex items-center justify-center gap-1.5">
+                <span>📲 Agendar en Calendario iPhone / Celular</span>
+              </button>
+              <button type="button" onclick="adminScheduleCalendar('GOOGLE')" class="py-2.5 px-3 rounded-xl bg-orange-50 hover:bg-orange-100 text-teddyDark border border-orange-200 font-extrabold text-xs flex items-center justify-center gap-1.5">
+                <span>🗓️ Abrir en Google Calendar</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="pt-1 space-y-2">
+            <label class="text-xs font-extrabold text-mocha block">📸 Agregar Fotos del Pedido Terminado:</label>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <label class="cursor-pointer block">
+                <div class="w-full py-3 px-3 rounded-2xl border-2 border-dashed border-blushPink bg-peachCream/40 text-center text-xs font-extrabold text-blushPink hover:bg-peachCream transition">
+                  🖼️ Subir Foto desde Galería
+                </div>
+                <input type="file" accept="image/*" class="hidden" onchange="adminUploadOrderPhoto(event)" />
+              </label>
+
+              <button type="button" onclick="openAdminCameraCaptureModal()" class="w-full py-3 px-3 rounded-2xl border-2 border-blushPink bg-blushPink text-white text-center text-xs font-extrabold hover:bg-blushDark gumi-shadow transition flex items-center justify-center gap-1.5">
+                <span>📷 Tomar Foto con la Cámara</span>
+              </button>
+            </div>
+          </div>
+
+          <button onclick="adminSaveClientOrder()" class="w-full py-3.5 rounded-2xl bg-teddy hover:bg-teddyDark text-white font-extrabold text-xs uppercase tracking-wider gumi-shadow transition">
+            🔔 Guardar Cambios y Actualizar en Tiempo Real
+          </button>
+        </section>
+      </div>
+
+      <!-- PESTAÑA ADMIN 4: AJUSTES GLOBALES E HISTORIAL -->
+      <div id="adminTab-settings" class="hidden space-y-4">
+        <section class="bg-white rounded-3xl p-5 border border-orange-200 gumi-shadow space-y-3.5">
+          <h3 class="font-extrabold text-sm text-espresso uppercase tracking-wider">🎨 Configuración Global de Gumi Gumiland</h3>
+          
+          <div>
+            <label class="text-xs font-bold text-mocha">Subir Foto de Perfil Oficial de @gumigumiland_n.n (Opcional):</label>
+            <input type="file" accept="image/*" onchange="adminUploadBrandLogo(event)" class="w-full mt-1 text-xs text-mocha file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-extrabold file:bg-peachCream file:text-blushPink" />
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="text-xs font-bold text-mocha">Cuenta CLABE / Tarjeta Oficial:</label>
+              <input id="adminGlobalClabe" type="text" class="w-full mt-1 bg-vanilla border border-orange-200 rounded-xl px-3 py-2 text-xs font-mono font-bold" />
+            </div>
+            <div>
+              <label class="text-xs font-bold text-mocha">WhatsApp del Negocio (10 dígitos):</label>
+              <input id="adminGlobalWhatsapp" type="tel" class="w-full mt-1 bg-vanilla border border-orange-200 rounded-xl px-3 py-2 text-xs font-bold" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="text-xs font-bold text-mocha">Banco Receptor:</label>
+              <input id="adminGlobalBank" type="text" class="w-full mt-1 bg-vanilla border border-orange-200 rounded-xl px-3 py-2 text-xs font-bold" />
+            </div>
+            <div>
+              <label class="text-xs font-bold text-mocha">Contraseña de la App Madre:</label>
+              <button onclick="adminChangePassword()" class="w-full mt-1 bg-vanilla border border-orange-200 rounded-xl px-3 py-2 text-xs font-extrabold text-teddy">📧 Cambiarla por correo</button>
+            </div>
+          </div>
+
+          <button onclick="adminSaveGlobalSettings()" class="w-full py-3 rounded-2xl bg-espresso text-white font-extrabold text-xs uppercase tracking-wider">
+            💾 Guardar Configuración del Negocio
+          </button>
+        </section>
+
+        <section class="bg-white rounded-3xl p-5 border border-orange-200 gumi-shadow space-y-2">
+          <h3 class="font-extrabold text-sm text-espresso uppercase tracking-wider">🧾 Historial de <span id="adminHistoryName">—</span></h3>
+          <p class="text-[11px] text-mocha">Cada sello, cotización, rechazo, anticipo y foto queda registrado aquí.</p>
+          <div id="adminHistory"></div>
+        </section>
+      </div>
 
     </main>
+
+    <!-- FOOTER SUTIL EN LA APP MADRE -->
+    <footer class="max-w-xl w-full mx-auto px-4 pt-6 pb-2 text-center">
+      <button 
+        type="button"
+        onclick="openArkadenModal()" 
+        class="w-full py-2.5 px-4 rounded-2xl stitch-border bg-white/80 hover:bg-white border border-orange-200/80 gumi-shadow flex items-center justify-center gap-2.5 transition group"
+      >
+        <img 
+          src="icons/arkaden.jpg" 
+          onerror="this.style.display='none';" 
+          alt="Arkaden" 
+          class="h-7 w-auto rounded-lg object-contain shadow-sm" 
+        />
+        <span class="text-[11px] font-extrabold text-mocha group-hover:text-espresso transition">
+          Desarrollado con 🧶 por <strong class="text-espresso underline decoration-pink-300">Arkaden</strong> • Original Product
+        </span>
+      </button>
+    </footer>
   </div>
 
 
   <!-- =================================================================== -->
-  <!-- MODAL DEL CÓDIGO QR ÚNICO DEL CLIENTE                               -->
+  <!-- MODALES COMPLEMENTARIOS                                             -->
   <!-- =================================================================== -->
+  <div id="quickNoteModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-[32px] max-w-sm w-full p-6 gumi-shadow pop-in space-y-3">
+      <div class="flex items-center justify-between">
+        <span class="text-[10px] font-extrabold uppercase px-3 py-1 rounded-full bg-amber-100 text-amber-900">📌 Nota Rápida de Ubicación</span>
+        <button onclick="closeQuickNoteModal()" class="text-mocha font-extrabold">✕</button>
+      </div>
+      <h4 id="quickNoteClientTitle" class="font-extrabold text-base text-espresso">Nota de Clienta</h4>
+      <p class="text-xs text-mocha">Escribe datos clave para ubicarla rápido (ej. dónde entrega, gustos, alergias, Instagram):</p>
+      <textarea id="quickNoteTextarea" rows="4" placeholder="Ej. En Instagram es @sofi_knit. Prefiere entregas los sábados en Metro Chabacano a las 2pm..." class="w-full bg-vanilla border-2 border-orange-200 rounded-2xl p-3 text-xs font-bold text-espresso focus:outline-none focus:border-teddy"></textarea>
+      <div class="flex gap-2">
+        <button onclick="closeQuickNoteModal()" class="flex-1 py-2.5 rounded-2xl bg-vanilla text-mocha font-bold text-xs border border-orange-200">Cancelar</button>
+        <button onclick="saveQuickNoteModal()" class="flex-1 py-2.5 rounded-2xl bg-teddy text-white font-extrabold text-xs">💾 Guardar Nota</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="adminCameraModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-[32px] max-w-sm w-full p-5 gumi-shadow pop-in text-center space-y-3">
+      <div class="flex items-center justify-between">
+        <h4 class="font-extrabold text-sm text-espresso">📷 Cámara Directa Gumi Club</h4>
+        <button onclick="closeAdminCameraCaptureModal()" class="text-mocha font-extrabold px-2">✕</button>
+      </div>
+      <div class="bg-black rounded-2xl overflow-hidden aspect-square relative flex items-center justify-center">
+        <video id="adminLiveVideo" autoplay playsinline class="w-full h-full object-cover"></video>
+      </div>
+      <div class="flex gap-2">
+        <button onclick="capturePhotoFromLiveVideo()" class="flex-1 py-3 rounded-2xl bg-blushPink text-white font-extrabold text-xs uppercase tracking-wider gumi-shadow">
+          📸 Capturar y Subir al Pedido
+        </button>
+        <label class="cursor-pointer px-3 py-3 rounded-2xl bg-vanilla border border-orange-200 text-espresso font-bold text-xs flex items-center justify-center">
+          📱 Nativa
+          <input type="file" accept="image/*" capture="environment" class="hidden" onchange="closeAdminCameraCaptureModal(); adminUploadOrderPhoto(event);" />
+        </label>
+      </div>
+    </div>
+  </div>
+
   <div id="clientQrModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white rounded-[32px] max-w-xs w-full p-6 text-center gumi-shadow pop-in">
-      <span class="text-[10px] font-extrabold uppercase text-blushPink bg-peachCream px-3 py-1 rounded-full">
-        Código Único de Miembro
+    <div id="qrModalCardContainer" class="bg-white rounded-[32px] max-w-xs w-full p-6 text-center gumi-shadow pop-in border-2 border-orange-100">
+      <span id="qrModalTypeBadge" class="text-[10px] font-extrabold uppercase text-blushPink bg-peachCream px-3 py-1 rounded-full">
+        Código QR Clásico • Sellos
       </span>
       <h4 id="qrModalName" class="font-extrabold text-lg text-espresso mt-2">Sofía</h4>
-      <p class="text-xs text-mocha mb-4">Muestra este código a Gumi Gumiland para recibir tu sello de estambre.</p>
+      <p id="qrModalSubtitle" class="text-xs text-mocha mb-4">Muestra este código a Gumi Gumiland para sumar +1 Sello en tu tarjeta de 10 pedidos.</p>
       
-      <div class="bg-vanilla p-4 rounded-3xl border-2 border-orange-200 inline-block mb-3">
+      <div id="qrModalFrame" class="bg-vanilla p-4 rounded-3xl border-2 border-orange-200 inline-block mb-3">
         <img id="qrModalImg" src="" alt="Código QR Único" class="w-44 h-44 mx-auto rounded-xl" />
       </div>
-      <p id="qrModalCodeText" class="font-mono font-extrabold text-sm text-teddy mb-4">GUMI-0000</p>
+      <p id="qrModalCodeText" class="font-mono font-extrabold text-xs text-teddy mb-3">GUMI-0000</p>
+
+      <div class="mb-3 flex items-center justify-center gap-1.5 opacity-80">
+        <img 
+          src="icons/arkaden.jpg" 
+          onerror="this.style.display='none';" 
+          alt="Arkaden" 
+          class="h-4 w-auto rounded object-contain" 
+        />
+        <span class="text-[10px] font-extrabold text-mocha tracking-wider uppercase">✨ Arkaden Official App</span>
+      </div>
 
       <button onclick="closeClientQRModal()" class="w-full py-3 rounded-2xl bg-espresso text-white font-extrabold text-xs uppercase">
         Listo
@@ -576,13 +1129,58 @@
     </div>
   </div>
 
-  <!-- MODAL DE AYUDA PARA INSTALAR APP EN EL TELÉFONO -->
+  <!-- MODAL "SELLO DE AUTOR" ARKADEN -->
+  <div id="arkadenAuthorModal" onclick="closeArkadenModal()" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div onclick="event.stopPropagation()" class="bg-white rounded-[32px] max-w-sm w-full p-5 text-center gumi-shadow pop-in border-2 border-orange-100 space-y-3">
+      <div class="flex items-center justify-between">
+        <span class="text-[10px] font-extrabold uppercase px-3 py-1 rounded-full bg-peachCream text-blushPink">
+          ✨ Sello de Autor • Original Product
+        </span>
+        <button onclick="closeArkadenModal()" class="text-mocha font-extrabold px-2">✕</button>
+      </div>
+
+      <div class="bg-vanilla p-2 rounded-2xl border border-orange-100 overflow-hidden gumi-shadow">
+        <img 
+          src="icons/arkaden.jpg" 
+          onerror="this.style.display='none';" 
+          alt="Arkaden by Gumi Club" 
+          class="w-full h-auto rounded-xl object-contain mx-auto" 
+        />
+      </div>
+
+      <div>
+        <h4 class="font-extrabold text-base text-espresso">Gumi Club v3.5</h4>
+        <p class="text-xs font-bold text-mocha mt-0.5">
+          Creado y diseñado por <strong class="text-blushPink">Arkaden</strong> para <strong class="text-espresso">Gumi Gumiland</strong> 🧸🧶
+        </p>
+      </div>
+
+      <a 
+        href="https://www.instagram.com/arkaden.studio?utm_source=ig_web_button_share_sheet&rpxt=ZDNlZDc0MzIxNw==" 
+        target="_blank" 
+        rel="noopener noreferrer"
+        class="w-full py-3 rounded-2xl bg-gradient-to-r from-purple-500 via-pink-500 to-orange-400 hover:opacity-95 text-white font-extrabold text-xs uppercase tracking-wider inline-flex items-center justify-center gap-2 gumi-shadow transition"
+      >
+        <span>📸 Síguenos en @arkaden.studio</span>
+      </a>
+
+      <button onclick="closeArkadenModal()" class="w-full py-2.5 rounded-2xl bg-espresso text-white font-extrabold text-xs uppercase">
+        Cerrar
+      </button>
+    </div>
+  </div>
+
+  <div id="photoViewer" onclick="closePhoto()" class="hidden fixed inset-0 z-50 bg-black/85 flex items-center justify-center p-4">
+    <img id="photoViewerImg" src="" alt="Foto ampliada" class="max-w-full max-h-full rounded-2xl" />
+    <button class="absolute top-4 right-4 text-white text-2xl font-extrabold px-3" aria-label="Cerrar">✕</button>
+  </div>
+
   <div id="installModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white rounded-[32px] max-w-sm w-full p-6 gumi-shadow pop-in">
       <h4 class="font-extrabold text-lg text-espresso mb-2">📲 Instala Gumi Club en tu Celular</h4>
       <div class="space-y-3 text-xs text-mocha leading-relaxed">
         <div class="bg-vanilla p-3.5 rounded-2xl border border-orange-100">
-          <p class="font-extrabold text-espresso mb-1">🍎 En iPhone (Safari):</p>
+          <p class="font-extrabold text-espresso mb-1">🍎 En iPhone (debe ser Safari):</p>
           <p>1. Toca el botón <strong>Compartir</strong> (el cuadrito con la flecha hacia arriba en la barra inferior).</p>
           <p>2. Selecciona <strong>"Agregar a la pantalla de inicio"</strong>.</p>
         </div>
@@ -600,82 +1198,457 @@
 
 
   <!-- =================================================================== -->
-  <!-- MOTOR DE DATOS Y SINCRONIZACIÓN EN TIEMPO REAL                      -->
+  <!-- MOTOR DE DATOS Y SESIÓN PERMANENTE (v3.5)                           -->
   <!-- =================================================================== -->
   <script>
+    const OFFICIAL_WHATSAPP = '5568101019';
+    const ROLE_CACHE_KEY = 'gumi_role_cache_v3';
+
     const ORDER_STEPS = [
-      'Pedido confirmado (En fila de espera)',
+      'Pedido confirmado y anticipo recibido 💰',
       'Tejiendo el cuerpo de tu Gumi 🧶',
       'Bordando detalles y carita ✨',
       '¡Sesión de fotos lista! Mira tu galería 📸',
       '¡Tu Gumi está listo para entrega! 🎁'
     ];
 
-    // Base de datos estructurada (Soporta múltiples clientes reales)
-    const INITIAL_DB = {
-      settings: {
-        adminEmail: 'admin@gumigumiland.com',
-        adminPass: 'gumi2026',
-        clabe: '012 180 01548963214 7',
-        bankName: 'BBVA / Nu México',
-        whatsapp: '5512345678',
-        brandLogo: ''
-      },
-      clients: {
-        '5512345678': {
-          phone: '5512345678',
-          name: 'Sofía Hernández 🌸',
-          qrId: 'GUMI-5678-SOF',
-          stamps: 3,
-          orderTitle: 'Osito Tejido Personalizado (22cm)',
-          orderDate: 'Entrega: Sáb 25 Oct',
-          orderStep: 3,
-          totalPrice: 680,
-          advancePrice: 340,
-          photos: [
-            'https://images.unsplash.com/photo-1559454403-b8fb88521f11?auto=format&fit=crop&w=600&q=80',
-            'https://images.unsplash.com/photo-1584992236310-6edddc08a327?auto=format&fit=crop&w=600&q=80'
-          ]
+    const DEFAULT_SETTINGS = { clabe: '', bankName: '', whatsapp: OFFICIAL_WHATSAPP, brandLogo: '' };
+
+    // CLABE de muestra de versiones anteriores: no es una cuenta real, nunca se muestra
+    const SAMPLE_CLABE = '012180015489632147';
+
+    const FIREBASE_READY = !!(
+      window.firebase && window.GUMI_FIREBASE && window.GUMI_FIREBASE.apiKey &&
+      !/^PEGA/i.test(window.GUMI_FIREBASE.apiKey) && !/^PEGA/i.test(window.GUMI_FIREBASE.projectId || '')
+    );
+
+    let fbAuth = null;
+    let fdb = null;
+    const TS = () => firebase.firestore.FieldValue.serverTimestamp();
+
+    const liveChannel = ('BroadcastChannel' in window) ? new BroadcastChannel('gumi_realtime_v2') : null;
+
+    const state = {
+      user: null,
+      isAdmin: false,
+      settings: { ...DEFAULT_SETTINGS },
+      me: null,
+      myPhotos: [],
+      myHistory: [],
+      clients: {},
+      selectedId: null,
+      selHistory: [],
+      catalogFilter: 'ALL',
+      adminTab: 'catalog',
+      vipDraftPhoto: '',
+      adminNotes: null
+    };
+    window.state = state;
+
+    let unsubs = [];
+    let selHistUnsub = null;
+    let html5QrScanner = null;
+    let adminVideoStream = null;
+    let scanLock = false;
+    let authMode = 'register';
+    let loginIntent = 'client';
+    let registering = false;
+    let authResolved = false;
+    let adminOrderDirty = false;
+    let adminSettingsDirty = false;
+    const movingNotes = new Set();
+
+    // Conecta notifications.js y cotizaciones.js con la sesión actual. Se llama al
+    // cambiar la sesión y al terminar de cargar cada módulo (lo que ocurra al último).
+    function startModules() {
+      if (!authResolved) return;
+      if (window.GumiNotif) window.GumiNotif.onAuthReady(state.user, state.isAdmin);
+      if (window.GumiQuotes) {
+        if (state.user && state.isAdmin) window.GumiQuotes.init();
+        else window.GumiQuotes.reset();
+      }
+    }
+
+    function openNotifications() {
+      if (window.GumiNotif) window.GumiNotif.openModal();
+    }
+
+    function notifyClient(clientId, title, body, tab) {
+      if (window.GumiNotif) window.GumiNotif.pushToClient(clientId, title, body, tab);
+    }
+
+    function openArkadenModal() {
+      document.getElementById('arkadenAuthorModal').classList.remove('hidden');
+    }
+
+    function closeArkadenModal() {
+      document.getElementById('arkadenAuthorModal').classList.add('hidden');
+    }
+
+    function getCachedRole(uid) {
+      try {
+        const map = JSON.parse(localStorage.getItem(ROLE_CACHE_KEY) || '{}');
+        return map[uid] || null;
+      } catch (e) { return null; }
+    }
+
+    function setCachedRole(uid, role) {
+      try {
+        const map = JSON.parse(localStorage.getItem(ROLE_CACHE_KEY) || '{}');
+        map[uid] = role;
+        localStorage.setItem(ROLE_CACHE_KEY, JSON.stringify(map));
+      } catch (e) {}
+    }
+
+    function clearCachedRole(uid) {
+      try {
+        if (!uid) return;
+        const map = JSON.parse(localStorage.getItem(ROLE_CACHE_KEY) || '{}');
+        delete map[uid];
+        localStorage.setItem(ROLE_CACHE_KEY, JSON.stringify(map));
+      } catch (e) {}
+    }
+
+    function normalizeClientData(id, raw) {
+      const data = raw || {};
+      let quoteRequests = Array.isArray(data.quoteRequests) ? [...data.quoteRequests] : [];
+      if (!quoteRequests.length && data.quoteRequest && data.quoteRequest.amigurumiName) {
+        if (data.quoteRequest.status === 'pending' || data.quoteRequest.status === 'accepted') {
+          quoteRequests.push({
+            id: data.quoteRequest.id || ('req-' + (data.quoteRequest.createdAt || Date.now())),
+            amigurumiName: data.quoteRequest.amigurumiName,
+            description: data.quoteRequest.description || '',
+            referencePhoto: data.quoteRequest.referencePhoto || '',
+            status: data.quoteRequest.status || 'pending',
+            estimatedPrice: data.quoteRequest.estimatedPrice || data.totalPrice || 0,
+            requiredAdvance: data.quoteRequest.requiredAdvance || 0,
+            depositReceived: Boolean(data.quoteRequest.depositReceived),
+            adminMessage: data.quoteRequest.adminResponse || '',
+            createdAt: data.quoteRequest.createdAt || Date.now()
+          });
         }
       }
-    };
 
-    let db = JSON.parse(localStorage.getItem('gumiclub_prod_db')) || INITIAL_DB;
-    let currentSession = JSON.parse(localStorage.getItem('gumiclub_session')) || null;
-    let selectedAdminClientPhone = Object.keys(db.clients)[0] || null;
-    let html5QrScanner = null;
-
-    // Canal de Tiempo Real instantáneo entre pestañas/ventanas
-    const liveChannel = ('BroadcastChannel' in window) ? new BroadcastChannel('gumi_realtime_channel') : null;
-
-    if (liveChannel) {
-      liveChannel.onmessage = (event) => {
-        if (event.data && event.data.type === 'DB_UPDATED') {
-          db = JSON.parse(localStorage.getItem('gumiclub_prod_db')) || db;
-          refreshActiveViews();
-          if (currentSession?.role === 'CLIENT' && event.data.targetPhone === currentSession.phone) {
-            showToast(event.data.message || '🧸 ¡Gumi Gumiland actualizó tu tarjeta o pedido en vivo!');
-          }
-        }
+      return {
+        id: id || data.uid || '',
+        uid: data.uid || id || '',
+        name: data.name || 'Socia Gumi Club',
+        phone: data.phone || '',
+        email: data.email || '',
+        qrId: data.qrId || 'GUMI-0000',
+        stamps: typeof data.stamps === 'number' ? data.stamps : 1,
+        status: data.status || 'activo',
+        customStatusTag: data.customStatusTag || '',
+        adminNote: data.adminNote || '',
+        publicNote: data.adminNote || '',
+        isStar: Boolean(data.isStar),
+        starStamps: typeof data.starStamps === 'number' ? data.starStamps : 0,
+        quoteRequests,
+        lastQuoteFeedback: data.lastQuoteFeedback || null,
+        awaitingDeposit: Boolean(data.awaitingDeposit),
+        requiredAdvance: typeof data.requiredAdvance === 'number' ? data.requiredAdvance : 0,
+        orderTitle: data.orderTitle || 'Próximo Amigurumi Gumi Gumiland',
+        orderDate: data.orderDate || 'En espera de pedido',
+        orderDateISO: data.orderDateISO || '',
+        orderStep: typeof data.orderStep === 'number' ? data.orderStep : 0,
+        totalPrice: typeof data.totalPrice === 'number' ? data.totalPrice : 0,
+        advancePrice: typeof data.advancePrice === 'number' ? data.advancePrice : 0,
+        lastEvent: data.lastEvent || null,
+        createdAt: data.createdAt || null
       };
     }
 
-    window.addEventListener('storage', (e) => {
-      if (e.key === 'gumiclub_prod_db') {
-        db = JSON.parse(e.newValue) || db;
-        refreshActiveViews();
-      }
-    });
-
-    function saveDB(realtimeMessage = '', targetPhone = '') {
-      localStorage.setItem('gumiclub_prod_db', JSON.stringify(db));
-      if (liveChannel) {
-        liveChannel.postMessage({ type: 'DB_UPDATED', message: realtimeMessage, targetPhone });
-      }
-      refreshActiveViews();
+    function syncLocalBackup() {
+      try {
+        const snapshot = { settings: state.settings, clients: state.clients, updatedAt: Date.now() };
+        localStorage.setItem('gumiclub_v2_db', JSON.stringify(snapshot));
+        if (liveChannel) liveChannel.postMessage({ type: 'DB_UPDATED' });
+      } catch (e) {}
     }
 
-    // --- AUTENTICACIÓN (LOGIN CLIENTE Y LOGIN EMPRENDEDORA) ---
+    function esc(s) {
+      return String(s ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+    }
+
+    function fmtDate(ts) {
+      try {
+        if (ts && typeof ts.toDate === 'function') {
+          return ts.toDate().toLocaleString('es-MX', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+        }
+        if (typeof ts === 'number') {
+          return new Date(ts).toLocaleString('es-MX', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+        }
+      } catch (e) {}
+      return 'ahora';
+    }
+
+    function setIfIdle(id, value) {
+      const el = document.getElementById(id);
+      if (el && document.activeElement !== el) el.value = value ?? '';
+    }
+
+    function authErrorMsg(e) {
+      const code = (e && e.code) || '';
+      const map = {
+        'auth/email-already-in-use': 'Ese correo ya tiene una tarjeta. Toca "¿Ya tienes tarjeta? Inicia sesión".',
+        'auth/invalid-email': 'El correo no es válido. Revísalo por favor.',
+        'auth/weak-password': 'La contraseña es muy corta. Usa mínimo 6 caracteres.',
+        'auth/invalid-credential': 'Correo o contraseña incorrectos.',
+        'auth/wrong-password': 'Correo o contraseña incorrectos.',
+        'auth/user-not-found': 'Correo o contraseña incorrectos.',
+        'auth/too-many-requests': 'Demasiados intentos. Espera unos minutos e inténtalo de nuevo.',
+        'auth/network-request-failed': 'Sin conexión a internet. Revisa tu señal e inténtalo otra vez.'
+      };
+      return map[code] || ('No se pudo completar: ' + ((e && e.message) || 'error desconocido'));
+    }
+
+    function dbErrorMsg(e) {
+      const code = (e && e.code) || '';
+      if (code === 'permission-denied') return 'Sin permiso para esta acción. Revisa las reglas de Firestore.';
+      return 'No se pudo guardar: ' + ((e && e.message) || 'error desconocido');
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('pushToast');
+      document.getElementById('pushToastText').innerText = msg;
+      toast.classList.remove('hidden');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => toast.classList.add('hidden'), 5500);
+    }
+
+    function hideToast() {
+      document.getElementById('pushToast').classList.add('hidden');
+    }
+
+    function compressImage(file, maxSize, quality) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = reject;
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onerror = reject;
+          img.onload = () => {
+            const scale = Math.min(1, maxSize / Math.max(img.width, img.height));
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.round(img.width * scale);
+            canvas.height = Math.round(img.height * scale);
+            canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          };
+          img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    // ------------------------------------------------------------------
+    //  Arranque de Firebase con Persistencia Permanente LOCAL
+    // ------------------------------------------------------------------
+    if (FIREBASE_READY) {
+      firebase.initializeApp(window.GUMI_FIREBASE);
+      fbAuth = firebase.auth();
+      fdb = firebase.firestore();
+      window.fbAuth = fbAuth;
+      window.fdb = fdb;
+      fbAuth.languageCode = 'es';
+      try {
+        fbAuth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(() => {});
+      } catch (e) {}
+      try {
+        fdb.enablePersistence({ synchronizeTabs: true }).catch(() => {});
+      } catch (e) {}
+    }
+
+    function clearSubs() {
+      unsubs.forEach(u => { try { u(); } catch (e) {} });
+      unsubs = [];
+      if (selHistUnsub) { try { selHistUnsub(); } catch (e) {} selHistUnsub = null; }
+    }
+
+    function resetState() {
+      state.isAdmin = false;
+      state.settings = { ...DEFAULT_SETTINGS };
+      state.me = null;
+      state.myPhotos = [];
+      state.myHistory = [];
+      state.clients = {};
+      state.selectedId = null;
+      state.selHistory = [];
+      state.adminNotes = null;
+      adminOrderDirty = false;
+      adminSettingsDirty = false;
+    }
+
+    if (FIREBASE_READY) {
+      fbAuth.onAuthStateChanged(async (user) => {
+        clearSubs();
+        resetState();
+        state.user = user;
+
+        if (!user) {
+          authResolved = true;
+          startModules();
+          refreshActiveViews();
+          return;
+        }
+
+        const cachedRole = getCachedRole(user.uid);
+        try {
+          const adm = await fdb.collection('admins').doc(user.uid).get();
+          state.isAdmin = adm.exists;
+          setCachedRole(user.uid, state.isAdmin ? 'ADMIN' : 'CLIENT');
+        } catch (e) {
+          state.isAdmin = (cachedRole === 'ADMIN');
+        }
+
+        if (!state.isAdmin && loginIntent === 'admin') {
+          loginIntent = 'client';
+          clearCachedRole(user.uid);
+          await fbAuth.signOut();
+          alert('Esta cuenta no es de administradora de Gumi Gumiland.');
+          return;
+        }
+
+        unsubs.push(fdb.collection('settings').doc('public').onSnapshot(
+          (s) => {
+            state.settings = { ...DEFAULT_SETTINGS, ...(s.exists ? s.data() : {}) };
+            if (String(state.settings.clabe || '').replace(/\D/g, '') === SAMPLE_CLABE) state.settings.clabe = '';
+            if (!state.settings.whatsapp) state.settings.whatsapp = OFFICIAL_WHATSAPP;
+            refreshActiveViews();
+          },
+          () => {}
+        ));
+
+        if (state.isAdmin) {
+          let prevPendingTotal = 0;
+          unsubs.push(fdb.collection('adminNotes').onSnapshot(
+            (s) => {
+              state.adminNotes = {};
+              s.forEach(d => { state.adminNotes[d.id] = d.data().note || ''; });
+              applyAdminNotes();
+              refreshActiveViews();
+            },
+            () => {}
+          ));
+          unsubs.push(fdb.collection('clients').orderBy('createdAt', 'desc').onSnapshot(
+            (snap) => {
+              state.clients = {};
+              let newPendingTotal = 0;
+              snap.forEach(d => {
+                if (d.data().deleted === true) return;
+                const norm = normalizeClientData(d.id, d.data());
+                state.clients[d.id] = norm;
+                newPendingTotal += norm.quoteRequests.filter(q => q.status === 'pending').length;
+              });
+
+              if (newPendingTotal > prevPendingTotal && prevPendingTotal !== 0) {
+                showToast('⭐ ¡Llegó una nueva Solicitud de Pedido a tu Bandeja VIP!');
+              }
+              prevPendingTotal = newPendingTotal;
+              applyAdminNotes();
+
+              if (!state.selectedId || !state.clients[state.selectedId]) {
+                const first = Object.keys(state.clients)[0] || null;
+                if (first !== state.selectedId) {
+                  state.selectedId = first;
+                  adminOrderDirty = false;
+                  subscribeSelectedHistory();
+                }
+              }
+              syncLocalBackup();
+              refreshActiveViews();
+            },
+            (err) => showToast('⚠️ ' + dbErrorMsg(err))
+          ));
+        } else {
+          const ref = fdb.collection('clients').doc(user.uid);
+          unsubs.push(ref.onSnapshot(
+            async (snap) => {
+              if (!snap.exists || snap.data().deleted === true) {
+                if (!registering && !snap.exists) {
+                  try {
+                    await createClientDoc(user, { name: user.displayName || (user.email || 'Socia').split('@')[0], phone: '' });
+                  } catch (e) { showToast('⚠️ ' + dbErrorMsg(e)); }
+                } else if (snap.exists && snap.data().deleted === true) {
+                  alert('Tu cuenta ha sido dada de baja del club.');
+                  logout();
+                }
+                return;
+              }
+              state.me = normalizeClientData(snap.id, snap.data());
+              notifyIfNewEvent(user.uid, state.me.lastEvent);
+              refreshActiveViews();
+            },
+            (err) => showToast('⚠️ ' + dbErrorMsg(err))
+          ));
+          unsubs.push(ref.collection('photos').orderBy('at', 'desc').limit(12).onSnapshot(
+            (s) => { state.myPhotos = s.docs.map(d => d.data()); refreshActiveViews(); },
+            () => {}
+          ));
+          unsubs.push(ref.collection('history').orderBy('at', 'desc').limit(25).onSnapshot(
+            (s) => { state.myHistory = s.docs.map(d => d.data()); refreshActiveViews(); },
+            () => {}
+          ));
+        }
+
+        authResolved = true;
+        startModules();
+        refreshActiveViews();
+      });
+    } else {
+      document.addEventListener('DOMContentLoaded', () => {
+        document.getElementById('bootLoader').classList.add('hidden');
+        document.getElementById('configMissing').classList.remove('hidden');
+      });
+    }
+
+    // Las notas viven en adminNotes/{id}, que la clienta no puede leer. Las que la
+    // v3.0 guardó dentro de la tarjeta se mueven solas la primera vez.
+    function applyAdminNotes() {
+      if (!state.adminNotes) return;
+      Object.values(state.clients).forEach((c) => {
+        const own = state.adminNotes[c.id] || '';
+        const old = c.publicNote;
+        c.adminNote = old && old !== own ? [own, old].filter(Boolean).join('\n') : own;
+        if (old && !movingNotes.has(c.id)) {
+          movingNotes.add(c.id);
+          // Si falla no se reintenta hasta volver a abrir la app
+          writeAdminNote(c, c.adminNote).then(() => movingNotes.delete(c.id)).catch(() => {});
+        }
+      });
+    }
+
+    function writeAdminNote(c, note) {
+      const batch = fdb.batch();
+      batch.set(fdb.collection('adminNotes').doc(c.id), { note, updatedAt: TS() });
+      if (c.publicNote) batch.update(fdb.collection('clients').doc(c.id), { adminNote: firebase.firestore.FieldValue.delete() });
+      return batch.commit();
+    }
+
+    function notifyIfNewEvent(uid, ev) {
+      if (!ev || !ev.at) return;
+      const key = 'gumi_seen_' + uid;
+      let seen = 0;
+      try { seen = Number(localStorage.getItem(key) || 0); } catch (e) {}
+      if (ev.at > seen) {
+        showToast(ev.msg || '🧸 ¡Gumi Gumiland actualizó tu tarjeta o pedido!');
+        if (ev.by !== 'cliente' && window.GumiNotif) window.GumiNotif.ping();
+        try { localStorage.setItem(key, String(ev.at)); } catch (e) {}
+      }
+    }
+
+    function subscribeSelectedHistory() {
+      if (selHistUnsub) { try { selHistUnsub(); } catch (e) {} selHistUnsub = null; }
+      state.selHistory = [];
+      if (!state.selectedId) return;
+      selHistUnsub = fdb.collection('clients').doc(state.selectedId).collection('history')
+        .orderBy('at', 'desc').limit(25)
+        .onSnapshot((s) => { state.selHistory = s.docs.map(d => d.data()); renderAdminHistory(); }, () => {});
+    }
+
+    // ------------------------------------------------------------------
+    //  AUTENTICACIÓN CON SESIÓN PERMANENTE
+    // ------------------------------------------------------------------
     function switchAuthTab(tab) {
       const clientForm = document.getElementById('clientAuthForm');
       const adminForm = document.getElementById('adminAuthForm');
@@ -695,69 +1668,131 @@
       }
     }
 
-    function loginOrRegisterClient() {
-      const name = document.getElementById('loginClientName').value.trim();
-      const phone = document.getElementById('loginClientPhone').value.replace(/\D/g, '').trim();
+    function toggleAuthMode() {
+      authMode = authMode === 'register' ? 'login' : 'register';
+      const reg = authMode === 'register';
+      document.getElementById('regOnlyName').classList.toggle('hidden', !reg);
+      document.getElementById('regOnlyPhone').classList.toggle('hidden', !reg);
+      document.getElementById('regOnlyGift').classList.toggle('hidden', !reg);
+      document.getElementById('clientAuthSubmit').innerText = reg ? '✨ Crear mi Tarjeta Gumi Club' : '🧸 Entrar a mi Tarjeta';
+      document.getElementById('authModeToggle').innerText = reg ? '¿Ya tienes tarjeta? Inicia sesión' : '¿Primera vez? Crea tu tarjeta';
+      document.getElementById('loginClientPass').setAttribute('autocomplete', reg ? 'new-password' : 'current-password');
+    }
 
-      if (!name || phone.length < 8) {
-        alert('Por favor ingresa tu nombre y tu número de WhatsApp (10 dígitos) para generar tu tarjeta y código QR único.');
+    async function submitClientAuth() {
+      if (!fbAuth) return;
+      loginIntent = 'client';
+      const email = document.getElementById('loginClientEmail').value.trim().toLowerCase();
+      const pass = document.getElementById('loginClientPass').value;
+
+      if (!email || pass.length < 6) {
+        alert('Escribe tu correo y una contraseña de mínimo 6 caracteres.');
         return;
       }
 
-      const isNewClient = !db.clients[phone];
+      try {
+        await fbAuth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);
+      } catch (e) {}
 
-      if (isNewClient) {
-        const suffix = name.slice(0, 3).toUpperCase().replace(/[^A-Z]/g, 'G');
-        const uniqueQr = `GUMI-${phone.slice(-4)}-${suffix}`;
-        db.clients[phone] = {
-          phone,
-          name,
-          qrId: uniqueQr,
-          stamps: 1, // Sello #1 de bienvenida gratis
-          orderTitle: 'Próximo Amigurumi Gumi Gumiland',
-          orderDate: 'En espera de pedido',
-          orderStep: 0,
-          totalPrice: 0,
-          advancePrice: 0,
-          photos: [
-            'https://images.unsplash.com/photo-1559454403-b8fb88521f11?auto=format&fit=crop&w=600&q=80'
-          ]
-        };
-      } else {
-        db.clients[phone].name = name;
+      if (authMode === 'login') {
+        try {
+          await fbAuth.signInWithEmailAndPassword(email, pass);
+        } catch (e) { alert(authErrorMsg(e)); }
+        return;
       }
 
-      currentSession = { role: 'CLIENT', phone };
-      localStorage.setItem('gumiclub_session', JSON.stringify(currentSession));
-      saveDB();
+      const name = document.getElementById('loginClientName').value.trim();
+      const phone = document.getElementById('loginClientPhone').value.replace(/\D/g, '');
+      if (!name || phone.length !== 10) {
+        alert('Escribe tu nombre y tu WhatsApp de 10 dígitos para crear tu tarjeta.');
+        return;
+      }
 
-      if (isNewClient) {
-        showToast('🎁 ¡Bienvenida a Gumi Club! Recibiste tu Sello #1 de regalo.');
+      registering = true;
+      try {
+        const cred = await fbAuth.createUserWithEmailAndPassword(email, pass);
+        try { await cred.user.updateProfile({ displayName: name }); } catch (e) {}
+        await createClientDoc(cred.user, { name, phone });
+      } catch (e) {
+        alert((e && e.code && e.code.startsWith('auth/')) ? authErrorMsg(e) : dbErrorMsg(e));
+      } finally {
+        registering = false;
       }
     }
 
-    function loginAdmin() {
+    async function createClientDoc(user, { name, phone }) {
+      const qrId = 'GUMI-' + user.uid.slice(0, 6).toUpperCase().replace(/[^A-Z0-9]/g, 'X');
+      const ref = fdb.collection('clients').doc(user.uid);
+      const batch = fdb.batch();
+      batch.set(ref, {
+        uid: user.uid,
+        name: name.slice(0, 80),
+        phone,
+        email: user.email || '',
+        qrId,
+        stamps: 1,
+        orderTitle: 'Próximo Amigurumi Gumi Gumiland',
+        orderDate: 'En espera de pedido',
+        orderStep: 0,
+        totalPrice: 0,
+        advancePrice: 0,
+        lastEvent: { msg: '🎁 ¡Bienvenida a Gumi Club! Recibiste tu Sello #1 de regalo.', at: Date.now() },
+        createdAt: TS()
+      });
+      batch.set(ref.collection('history').doc(), { msg: 'Tarjeta creada. Sello #1 de bienvenida', by: 'cliente', at: TS() });
+      await batch.commit();
+      if (window.GumiNotif) window.GumiNotif.alertAdmins('signup', name, `${name} acaba de crear su tarjeta (${qrId}).`);
+    }
+
+    async function loginAdmin() {
+      if (!fbAuth) return;
       const email = document.getElementById('loginAdminEmail').value.trim().toLowerCase();
-      const pass = document.getElementById('loginAdminPass').value.trim();
-
-      if (email === db.settings.adminEmail.toLowerCase() && pass === db.settings.adminPass) {
-        currentSession = { role: 'ADMIN' };
-        localStorage.setItem('gumiclub_session', JSON.stringify(currentSession));
-        refreshActiveViews();
-        showToast('👑 Bienvenida al Panel Madre de Gumi Gumiland');
-      } else {
-        alert('Credenciales incorrectas. Verifica el correo y la contraseña maestra de emprendedora.');
+      const pass = document.getElementById('loginAdminPass').value;
+      if (!email || !pass) { alert('Escribe el correo y la contraseña de emprendedora.'); return; }
+      loginIntent = 'admin';
+      try {
+        await fbAuth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);
+        await fbAuth.signInWithEmailAndPassword(email, pass);
+      } catch (e) {
+        loginIntent = 'client';
+        alert(authErrorMsg(e));
       }
     }
 
-    function logout() {
-      stopCameraScanner();
-      currentSession = null;
-      localStorage.removeItem('gumiclub_session');
-      refreshActiveViews();
+    async function forgotPassword(role) {
+      if (!fbAuth) return;
+      const id = role === 'admin' ? 'loginAdminEmail' : 'loginClientEmail';
+      const email = document.getElementById(id).value.trim().toLowerCase();
+      if (!email) { alert('Escribe primero tu correo y vuelve a tocar "Olvidé mi contraseña".'); return; }
+      try {
+        await fbAuth.sendPasswordResetEmail(email);
+      } catch (e) {
+        if (e && e.code !== 'auth/user-not-found') { alert(authErrorMsg(e)); return; }
+      }
+      alert('Si ese correo tiene una cuenta, te enviamos un enlace para cambiar la contraseña.');
     }
 
-    // --- RENDERIZADO DE PANTALLAS ---
+    async function adminChangePassword() {
+      if (!fbAuth || !state.user) return;
+      try {
+        await fbAuth.sendPasswordResetEmail(state.user.email);
+        showToast('📧 Te enviamos un correo para cambiar tu contraseña.');
+      } catch (e) { alert(authErrorMsg(e)); }
+    }
+
+    async function logout() {
+      stopCameraScanner();
+      closeAdminCameraCaptureModal();
+      if (state.user && state.user.uid) {
+        clearCachedRole(state.user.uid);
+      }
+      if (window.GumiNotif) await window.GumiNotif.beforeLogout();
+      if (fbAuth) fbAuth.signOut();
+    }
+
+    // ------------------------------------------------------------------
+    //  RENDERIZADO GENERAL Y VISTA DEL CLIENTE
+    // ------------------------------------------------------------------
     function refreshActiveViews() {
       applyBrandLogo();
 
@@ -765,7 +1800,10 @@
       const clientWrapper = document.getElementById('clientAppWrapper');
       const adminWrapper = document.getElementById('adminAppWrapper');
 
-      if (!currentSession) {
+      if (!authResolved) return;
+      document.getElementById('bootLoader').classList.add('hidden');
+
+      if (!state.user) {
         authScreen.classList.remove('hidden');
         clientWrapper.classList.add('hidden');
         adminWrapper.classList.add('hidden');
@@ -774,36 +1812,67 @@
 
       authScreen.classList.add('hidden');
 
-      if (currentSession.role === 'CLIENT') {
-        adminWrapper.classList.add('hidden');
-        clientWrapper.classList.remove('hidden');
-        renderClientScreen();
-      } else if (currentSession.role === 'ADMIN') {
+      if (state.isAdmin) {
         clientWrapper.classList.add('hidden');
         adminWrapper.classList.remove('hidden');
         renderAdminScreen();
+      } else {
+        adminWrapper.classList.add('hidden');
+        clientWrapper.classList.remove('hidden');
+        renderClientScreen();
+      }
+    }
+
+    function applyBrandLogo() {
+      const logo = state.settings.brandLogo;
+      const authImg = document.getElementById('customBrandLogoAuth');
+      const headImg = document.getElementById('customBrandLogoHeader');
+      const adminHeadImg = document.getElementById('customBrandLogoAdminHeader');
+      if (logo) {
+        if (authImg) authImg.src = logo;
+        if (headImg) headImg.src = logo;
+        if (adminHeadImg) adminHeadImg.src = logo;
       }
     }
 
     function renderClientScreen() {
-      const client = db.clients[currentSession.phone];
-      if (!client) return logout();
+      const client = state.me;
+      if (!client) {
+        document.getElementById('headerClientName').innerText = 'Preparando tu tarjeta… 🧶';
+        return;
+      }
 
       document.getElementById('headerClientName').innerText = `Hola, ${client.name}`;
       document.getElementById('cardBannerName').innerText = client.name;
       document.getElementById('cardBannerId').innerText = client.qrId;
       document.getElementById('clientStampCount').innerText = `${client.stamps} / 10`;
 
-      // Renderizar las 10 casillas con el Osito Tejido
+      const isStar = Boolean(client.isStar);
+      document.getElementById('clientHeaderStarBadge').classList.toggle('hidden', !isStar);
+      document.getElementById('clientStarCardSection').classList.toggle('hidden', !isStar);
+      const vipNavBtn = document.getElementById('navBtn-vip');
+      const navGrid = document.getElementById('clientNavGrid');
+      if (isStar) {
+        vipNavBtn.classList.remove('hidden');
+        vipNavBtn.classList.add('flex');
+        navGrid.className = 'max-w-md mx-auto grid grid-cols-5 gap-1';
+        document.getElementById('cardBannerBadge').innerText = '⭐ Miembro Estrella VIP • Gumi Gumiland';
+      } else {
+        vipNavBtn.classList.add('hidden');
+        vipNavBtn.classList.remove('flex');
+        navGrid.className = 'max-w-md mx-auto grid grid-cols-4 gap-1';
+        document.getElementById('cardBannerBadge').innerText = 'Tarjeta Oficial Gumi Gumiland';
+      }
+
       const grid = document.getElementById('clientStampsGrid');
-      grid.innerHTML = '';
+      let cells = '';
       for (let i = 1; i <= 10; i++) {
         const filled = i <= client.stamps;
         const isGoal = i === 10;
-        grid.innerHTML += `
+        cells += `
           <div class="aspect-square rounded-2xl flex flex-col items-center justify-center border-2 transition-all ${
             filled
-              ? 'bg-blushPink border-blushPink text-white pop-in shadow-md'
+              ? 'bg-blushPink border-blushPink text-white shadow-md'
               : isGoal
                 ? 'bg-amber-50 border-dashed border-teddy text-teddy'
                 : 'bg-vanilla border-orange-100 text-orange-200'
@@ -813,17 +1882,58 @@
           </div>
         `;
       }
+      grid.innerHTML = cells;
+      document.getElementById('clientRewardBox').classList.toggle('hidden', client.stamps < 10);
 
-      const rewardBox = document.getElementById('clientRewardBox');
-      if (client.stamps >= 10) rewardBox.classList.remove('hidden');
-      else rewardBox.classList.add('hidden');
+      if (isStar) {
+        const sCount = client.starStamps || 0;
+        document.getElementById('clientStarStampCount').innerText = `${sCount} / 20`;
+        const starGrid = document.getElementById('clientStarStampsGrid');
+        let starCells = '';
+        for (let i = 1; i <= 20; i++) {
+          const filled = i <= sCount;
+          const is20 = i === 20;
+          starCells += `
+            <div class="aspect-square rounded-xl flex flex-col items-center justify-center border transition-all ${
+              filled
+                ? 'bg-gradient-to-br from-amber-400 to-amber-500 border-amber-600 text-white shadow'
+                : is20
+                  ? 'bg-amber-100 border-dashed border-amber-500 text-amber-800'
+                  : 'bg-white border-amber-200 text-amber-300'
+            }">
+              <span class="text-sm">${filled ? '⭐' : is20 ? '🏷️' : '☆'}</span>
+              <span class="text-[9px] font-extrabold">${is20 ? '-15%' : '#' + i}</span>
+            </div>
+          `;
+        }
+        starGrid.innerHTML = starCells;
+        document.getElementById('clientStarRewardBox').classList.toggle('hidden', sCount < 20);
+      }
 
-      // Renderizar Tracker de Pedido
+      renderClientVipRequestsAndFeedback(client);
+
       document.getElementById('clientOrderTitle').innerText = client.orderTitle;
       document.getElementById('clientOrderDate').innerText = client.orderDate;
 
-      const stepsBox = document.getElementById('clientTrackerSteps');
-      stepsBox.innerHTML = ORDER_STEPS.map((label, idx) => {
+      const awaitingBox = document.getElementById('clientAwaitingDepositBox');
+      const activeTrackerWrap = document.getElementById('clientActiveTrackerWrapper');
+      const topBadge = document.getElementById('clientOrderTopBadge');
+
+      if (client.awaitingDeposit) {
+        awaitingBox.classList.remove('hidden');
+        activeTrackerWrap.classList.add('hidden');
+        topBadge.innerText = '⏳ Esperando Anticipo';
+        topBadge.className = 'text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300';
+        document.getElementById('clientBudgetTotalText').innerText = `$${client.totalPrice || 0}`;
+        document.getElementById('clientBudgetAdvanceText').innerText = `$${client.requiredAdvance || 0}`;
+      } else {
+        awaitingBox.classList.add('hidden');
+        activeTrackerWrap.classList.remove('hidden');
+        topBadge.innerText = 'Estado en Tiempo Real';
+        topBadge.className = 'text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded-full bg-teal-50 text-mintPastel border border-teal-200';
+      }
+
+      document.getElementById('clientTrackerSteps').innerHTML = ORDER_STEPS.map((label, idx) => {
         const done = idx <= client.orderStep;
         const active = idx === client.orderStep;
         return `
@@ -834,54 +1944,250 @@
               ${done ? '✓' : idx + 1}
             </div>
             <p class="text-xs ${active ? 'font-extrabold text-blushPink' : done ? 'font-bold text-espresso' : 'text-mocha opacity-70'}">
-              ${label}
+              ${esc(label)}
             </p>
           </div>
         `;
       }).join('');
 
-      // Renderizar Galería de Fotos
       const photosBox = document.getElementById('clientPhotosContainer');
-      photosBox.innerHTML = (client.photos || []).map((src, i) => `
-        <a href="${src}" target="_blank" class="relative shrink-0 w-44 h-44 rounded-2xl overflow-hidden border border-orange-100 gumi-shadow block">
-          <img src="${src}" class="w-full h-full object-cover" alt="Foto Amigurumi" />
-          <span class="absolute bottom-2 left-2 bg-black/55 backdrop-blur-sm text-white text-[10px] font-bold px-2.5 py-0.5 rounded-full">
-            Foto #${i + 1}
-          </span>
-        </a>
-      `).join('');
+      photosBox.innerHTML = state.myPhotos.length
+        ? state.myPhotos.map((p, i) => `
+            <button type="button" onclick="openPhoto(${i})" class="relative shrink-0 w-44 h-44 rounded-2xl overflow-hidden border border-orange-100 gumi-shadow block">
+              <img src="${esc(p.data)}" class="w-full h-full object-cover" alt="Foto de tu amigurumi" />
+              <span class="absolute bottom-2 left-2 bg-black/55 backdrop-blur-sm text-white text-[10px] font-bold px-2.5 py-0.5 rounded-full">
+                Foto #${state.myPhotos.length - i}
+              </span>
+            </button>
+          `).join('')
+        : '<p class="text-xs text-mocha font-semibold py-4">Aquí aparecerán las fotos de tu Gumi cuando esté listo 📸</p>';
 
-      // Renderizar Liquidación
       const pending = Math.max(0, (client.totalPrice || 0) - (client.advancePrice || 0));
       document.getElementById('clientTotalPay').innerText = `$${client.totalPrice || 0}`;
       document.getElementById('clientAdvancePay').innerText = `$${client.advancePrice || 0}`;
       document.getElementById('clientPendingPay').innerText = `$${pending}`;
-      document.getElementById('clientBankName').innerText = db.settings.bankName;
-      document.getElementById('clientClabeNumber').innerText = db.settings.clabe;
+      document.getElementById('clientBankName').innerText = state.settings.bankName || 'Transferencia Bancaria';
+      document.getElementById('clientClabeNumber').innerText = state.settings.clabe || 'Pídela por WhatsApp 💬';
 
-      // Certificado
+      const reqAdvNote = document.getElementById('clientRequiredAdvanceNote');
+      if (client.awaitingDeposit && client.requiredAdvance > 0) {
+        reqAdvNote.classList.remove('hidden');
+        reqAdvNote.innerHTML = `⏳ <strong>Anticipo requerido para iniciar tu Gumi: $${client.requiredAdvance}</strong> (Presupuesto total: $${client.totalPrice || 0}).`;
+      } else {
+        reqAdvNote.classList.add('hidden');
+      }
+
       document.getElementById('certGumiName').innerText = client.orderTitle;
       document.getElementById('certOwnerName').innerText = client.name;
+
+      document.getElementById('clientHistory').innerHTML = state.myHistory.length
+        ? state.myHistory.map(h => `
+            <div class="flex items-start justify-between gap-3 py-2 border-b border-orange-100 last:border-0">
+              <p class="text-xs font-bold text-espresso">${esc(h.msg)}</p>
+              <span class="text-[10px] font-bold text-mocha whitespace-nowrap">${esc(fmtDate(h.at))}</span>
+            </div>
+          `).join('')
+        : '<p class="text-xs text-mocha">Aún no hay movimientos.</p>';
+
+      if (window.GumiNotif) window.GumiNotif.refresh();
+    }
+
+    function renderClientVipRequestsAndFeedback(client) {
+      const listEl = document.getElementById('clientVipRequestsList');
+      const orderBanner = document.getElementById('clientQuoteResponseBanner');
+      const reqs = client.quoteRequests || [];
+      const fb = client.lastQuoteFeedback;
+
+      if (fb && fb.type === 'rejected') {
+        orderBanner.className = 'mb-4 p-4 rounded-2xl border-2 border-red-300 bg-red-50 text-xs space-y-1';
+        orderBanner.innerHTML = `
+          <p class="font-extrabold text-red-700">❌ Solicitud no disponible: "${esc(fb.amigurumiName)}"</p>
+          <p class="font-bold text-espresso">Motivo: "${esc(fb.message)}"</p>
+        `;
+        orderBanner.classList.remove('hidden');
+      } else if (fb && fb.type === 'accepted') {
+        orderBanner.className = 'mb-4 p-4 rounded-2xl border-2 border-teal-300 bg-teal-50 text-xs space-y-1';
+        orderBanner.innerHTML = `
+          <p class="font-extrabold text-teal-800">✅ ¡Solicitud Aceptada: "${esc(fb.amigurumiName)}"!</p>
+          <p class="font-bold text-espresso">"${esc(fb.message)}"</p>
+        `;
+        orderBanner.classList.remove('hidden');
+      } else {
+        orderBanner.classList.add('hidden');
+      }
+
+      let html = '';
+
+      if (fb && fb.type === 'rejected') {
+        html += `
+          <div class="p-3.5 rounded-2xl border-2 border-red-300 bg-red-50 text-xs space-y-1">
+            <div class="flex items-center justify-between">
+              <span class="font-extrabold text-red-700 uppercase text-[10px]">❌ Solicitud Rechazada</span>
+              <span class="text-[10px] text-mocha font-bold">${esc(fmtDate(fb.at))}</span>
+            </div>
+            <p class="font-extrabold text-espresso">${esc(fb.amigurumiName)}</p>
+            <p class="text-red-800 font-bold">Motivo de Gumi Gumiland: "${esc(fb.message)}"</p>
+          </div>
+        `;
+      }
+
+      if (!reqs.length && (!fb || fb.type !== 'rejected')) {
+        listEl.innerHTML = `<p class="text-xs text-mocha italic">No tienes solicitudes activas en este momento.</p>`;
+        return;
+      }
+
+      html += reqs.map(r => {
+        if (r.status === 'pending') {
+          return `
+            <div class="p-3.5 rounded-2xl border-2 border-amber-300 bg-amber-50/70 text-xs space-y-1">
+              <div class="flex items-center justify-between">
+                <span class="font-extrabold text-amber-900 bg-amber-200 px-2 py-0.5 rounded-full text-[10px]">⏳ En revisión</span>
+                <span class="text-[10px] text-mocha font-bold">${esc(fmtDate(r.createdAt))}</span>
+              </div>
+              <p class="font-extrabold text-sm text-espresso">${esc(r.amigurumiName)}</p>
+              <p class="text-mocha">${esc(r.description)}</p>
+            </div>
+          `;
+        }
+        return `
+          <div class="p-3.5 rounded-2xl border-2 border-teal-300 bg-teal-50/70 text-xs space-y-1.5">
+            <div class="flex items-center justify-between">
+              <span class="font-extrabold text-teal-900 bg-teal-200 px-2 py-0.5 rounded-full text-[10px]">
+                ${r.depositReceived ? '🧶 En Producción' : '✅ Aceptado • Esperando Anticipo'}
+              </span>
+              <span class="font-extrabold text-espresso">$${r.estimatedPrice || 0}</span>
+            </div>
+            <p class="font-extrabold text-sm text-espresso">${esc(r.amigurumiName)}</p>
+            <p class="text-teal-900 font-bold">"${esc(r.adminMessage || '¡Pedido aceptado!')}"</p>
+            <p class="text-[11px] text-mocha font-semibold">Anticipo requerido: <strong>$${r.requiredAdvance || 0}</strong></p>
+          </div>
+        `;
+      }).join('');
+
+      listEl.innerHTML = html;
     }
 
     function switchClientTab(tabName) {
-      ['card', 'order', 'pay', 'club'].forEach(t => {
-        document.getElementById(`clientTab-${t}`).classList.toggle('hidden', t !== tabName);
+      document.getElementById('clientTab-history').classList.toggle('hidden', tabName !== 'club');
+      ['card', 'order', 'vip', 'pay', 'club'].forEach(t => {
+        const tabEl = document.getElementById(`clientTab-${t}`);
+        if (tabEl) tabEl.classList.toggle('hidden', t !== tabName);
         const btn = document.getElementById(`navBtn-${t}`);
+        if (!btn) return;
+        const isVipBtn = t === 'vip';
+        const hiddenClass = (isVipBtn && (!state.me || !state.me.isStar)) ? 'hidden ' : 'flex ';
         if (t === tabName) {
-          btn.className = 'flex flex-col items-center py-1.5 rounded-2xl text-blushPink bg-peachCream font-extrabold text-[11px] transition';
+          btn.className = hiddenClass + 'flex-col items-center py-1.5 rounded-2xl text-blushPink bg-peachCream font-extrabold text-[11px] transition';
         } else {
-          btn.className = 'flex flex-col items-center py-1.5 rounded-2xl text-mocha font-bold text-[11px] transition';
+          btn.className = hiddenClass + (isVipBtn
+            ? 'flex-col items-center py-1.5 rounded-2xl text-amber-700 bg-amber-50/70 font-extrabold text-[11px] border border-amber-200 transition'
+            : 'flex-col items-center py-1.5 rounded-2xl text-mocha font-bold text-[11px] transition');
         }
       });
     }
 
-    function openClientQRModal() {
-      const client = db.clients[currentSession.phone];
+    async function handleVipReferencePhoto(event) {
+      const file = event.target.files[0];
+      event.target.value = '';
+      if (!file) return;
+      try {
+        const dataUrl = await compressImage(file, 650, 0.7);
+        state.vipDraftPhoto = dataUrl;
+        document.getElementById('vipPhotoPreviewImg').src = dataUrl;
+        document.getElementById('vipPhotoPreviewBox').classList.remove('hidden');
+      } catch (e) {
+        alert('No se pudo procesar la imagen. Intenta con otra foto.');
+      }
+    }
+
+    function clearVipReferencePhoto() {
+      state.vipDraftPhoto = '';
+      document.getElementById('vipPhotoPreviewImg').src = '';
+      document.getElementById('vipPhotoPreviewBox').classList.add('hidden');
+    }
+
+    async function submitVipQuoteRequest() {
+      const c = state.me;
+      if (!c || !c.isStar) {
+        alert('Esta función es exclusiva para Usuarios Estrella.');
+        return;
+      }
+      const amigurumiName = document.getElementById('vipQuoteName').value.trim();
+      const description = document.getElementById('vipQuoteDesc').value.trim();
+      if (!amigurumiName || !description) {
+        alert('Por favor escribe el nombre de tu amigurumi y la descripción con medidas y colores.');
+        return;
+      }
+
+      const newReq = {
+        id: 'req-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+        amigurumiName,
+        description,
+        referencePhoto: state.vipDraftPhoto || '',
+        status: 'pending',
+        estimatedPrice: 0,
+        requiredAdvance: 0,
+        depositReceived: false,
+        adminMessage: '',
+        createdAt: Date.now()
+      };
+
+      if ((c.quoteRequests || []).length >= 10) {
+        alert('Ya tienes 10 solicitudes abiertas. Espera a que Gumi Gumiland responda alguna para enviar otra.');
+        return;
+      }
+
+      const ref = fdb.collection('clients').doc(c.id);
+
+      try {
+        const batch = fdb.batch();
+        batch.update(ref, {
+          quoteRequests: firebase.firestore.FieldValue.arrayUnion(newReq),
+          lastEvent: { msg: `⭐ Enviaste la solicitud "${amigurumiName}" a Gumi Gumiland.`, at: Date.now(), by: 'cliente' }
+        });
+        batch.set(ref.collection('history').doc(), {
+          msg: `Solicitud VIP enviada: "${amigurumiName}"`,
+          by: 'cliente ⭐',
+          at: TS()
+        });
+        await batch.commit();
+        document.getElementById('vipQuoteName').value = '';
+        document.getElementById('vipQuoteDesc').value = '';
+        clearVipReferencePhoto();
+        if (window.GumiNotif) window.GumiNotif.alertAdmins('vip', c.name, `Solicita "${amigurumiName}"`);
+        showToast('⭐ ¡Solicitud agregada! Puedes enviar otra si deseas pedir varios amigurumis.');
+      } catch (e) {
+        alert(dbErrorMsg(e));
+      }
+    }
+
+    function openClientQRModal(mode = 'STAMP') {
+      const client = state.me;
       if (!client) return;
+      const isStarMode = mode === 'STAR';
+      const payload = isStarMode ? `GUMI-STAR|${client.qrId}` : `GUMI-STAMP|${client.qrId}`;
+      const qrColor = isStarMode ? 'B45309' : '3E2723';
+
       document.getElementById('qrModalName').innerText = client.name;
-      document.getElementById('qrModalCodeText').innerText = client.qrId;
-      document.getElementById('qrModalImg').src = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&color=3E2723&bgcolor=FFFBF5&data=${encodeURIComponent(client.qrId)}`;
+      document.getElementById('qrModalCodeText').innerText = isStarMode ? `⭐ VIP: ${client.qrId}` : `🧸 CLÁSICO: ${client.qrId}`;
+      document.getElementById('qrModalImg').src = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&color=${qrColor}&bgcolor=FFFBF5&data=${encodeURIComponent(payload)}`;
+
+      const badge = document.getElementById('qrModalTypeBadge');
+      const subtitle = document.getElementById('qrModalSubtitle');
+      const frame = document.getElementById('qrModalFrame');
+
+      if (isStarMode) {
+        badge.innerText = '⭐ Código QR Estrella VIP (20 Pedidos)';
+        badge.className = 'text-[10px] font-extrabold uppercase text-amber-900 bg-amber-200 px-3 py-1 rounded-full';
+        subtitle.innerText = 'Muestra este QR especial a Gumi Gumiland para sumar +1 Estrella en tu Tarjeta VIP del 15% de descuento.';
+        frame.className = 'bg-amber-50 p-4 rounded-3xl border-2 border-amber-400 inline-block mb-3';
+      } else {
+        badge.innerText = '🧸 Código QR Clásico (10 Sellos)';
+        badge.className = 'text-[10px] font-extrabold uppercase text-blushPink bg-peachCream px-3 py-1 rounded-full';
+        subtitle.innerText = 'Muestra este QR a Gumi Gumiland para sumar +1 Sello en tu tarjeta clásica de 10 pedidos.';
+        frame.className = 'bg-vanilla p-4 rounded-3xl border-2 border-orange-200 inline-block mb-3';
+      }
+
       document.getElementById('clientQrModal').classList.remove('hidden');
     }
 
@@ -889,132 +2195,970 @@
       document.getElementById('clientQrModal').classList.add('hidden');
     }
 
-    // --- FUNCIONES DE LA APP MADRE (ADMINISTRADORA) ---
-    function renderAdminScreen() {
-      const selector = document.getElementById('adminClientSelector');
-      const phones = Object.keys(db.clients);
-      if (!selectedAdminClientPhone || !db.clients[selectedAdminClientPhone]) {
-        selectedAdminClientPhone = phones[0];
-      }
-
-      selector.innerHTML = phones.map(p => {
-        const c = db.clients[p];
-        return `<option value="${p}" ${p === selectedAdminClientPhone ? 'selected' : ''}>🧸 ${c.name} (${c.qrId}) — ${c.stamps}/10 sellos</option>`;
-      }).join('');
-
-      const c = db.clients[selectedAdminClientPhone];
-      if (c) {
-        document.getElementById('adminSelectedStamps').innerText = `${c.stamps} / 10`;
-        document.getElementById('adminSelectedQrId').innerText = c.qrId;
-        document.getElementById('adminOrderTitleInput').value = c.orderTitle;
-        document.getElementById('adminOrderDateInput').value = c.orderDate;
-        document.getElementById('adminOrderStepInput').value = c.orderStep;
-        document.getElementById('adminTotalInput').value = c.totalPrice;
-        document.getElementById('adminAdvanceInput').value = c.advancePrice;
-      }
-
-      document.getElementById('adminGlobalClabe').value = db.settings.clabe;
-      document.getElementById('adminGlobalWhatsapp').value = db.settings.whatsapp;
-      document.getElementById('adminGlobalBank').value = db.settings.bankName;
-      document.getElementById('adminGlobalPassword').value = db.settings.adminPass;
+    function openPhoto(i) {
+      const p = state.myPhotos[i];
+      if (!p) return;
+      openRawPhotoModal(p.data);
     }
 
-    function selectAdminClient(phone) {
-      selectedAdminClientPhone = phone;
+    function openRawPhotoModal(src) {
+      if (!src) return;
+      document.getElementById('photoViewerImg').src = src;
+      document.getElementById('photoViewer').classList.remove('hidden');
+    }
+
+    function closePhoto() {
+      document.getElementById('photoViewer').classList.add('hidden');
+      document.getElementById('photoViewerImg').src = '';
+    }
+
+    function switchAdminTab(tabName) {
+      state.adminTab = tabName;
+      ['catalog', 'inbox', 'quotes', 'order', 'settings'].forEach(t => {
+        const el = document.getElementById(`adminTab-${t}`);
+        if (el) el.classList.toggle('hidden', t !== tabName);
+        const btn = document.getElementById(`adminNavBtn-${t}`);
+        if (!btn) return;
+        if (t === tabName) {
+          btn.className = 'relative flex flex-col items-center py-1.5 rounded-2xl text-blushPink bg-peachCream font-extrabold text-[11px] transition';
+        } else {
+          btn.className = 'relative flex flex-col items-center py-1.5 rounded-2xl text-mocha font-bold text-[11px] transition';
+        }
+      });
+      if (tabName === 'quotes' && window.GumiQuotes) window.GumiQuotes.render();
+    }
+
+    function setAdminCatalogFilter(filter) {
+      state.catalogFilter = filter;
+      ['ALL', 'ACTIVE', 'PAUSED', 'STAR', 'QUOTE'].forEach(f => {
+        const btn = document.getElementById(`catFilter-${f}`);
+        if (!btn) return;
+        btn.className = f === filter
+          ? 'px-3 py-1 rounded-xl text-[11px] font-extrabold bg-espresso text-white shrink-0'
+          : 'px-3 py-1 rounded-xl text-[11px] font-bold bg-vanilla text-mocha border border-orange-200 shrink-0';
+      });
+      renderAdminCatalog();
+    }
+
+    function clearAdminSearch() {
+      const input = document.getElementById('adminSearchInput');
+      if (input) input.value = '';
+      renderAdminCatalog();
+    }
+
+    function getStatusBadgeHTML(c) {
+      if (c.status === 'pausado') {
+        return `<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300">⏸️ ${esc(c.customStatusTag || 'Pausado')}</span>`;
+      }
+      if (c.status === 'personalizado' && c.customStatusTag) {
+        return `<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-purple-100 text-purple-800 border border-purple-300">🏷️ ${esc(c.customStatusTag)}</span>`;
+      }
+      return `<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300">🟢 ${esc(c.customStatusTag || 'Activo')}</span>`;
+    }
+
+    function renderAdminCatalog() {
+      const query = (document.getElementById('adminSearchInput')?.value || '').trim().toLowerCase();
+      const allIds = Object.keys(state.clients);
+      const listEl = document.getElementById('adminCatalogList');
+
+      const filteredIds = allIds.filter(id => {
+        const c = state.clients[id];
+        const activeReqCount = (c.quoteRequests || []).length;
+        if (state.catalogFilter === 'ACTIVE' && c.status === 'pausado') return false;
+        if (state.catalogFilter === 'PAUSED' && c.status !== 'pausado') return false;
+        if (state.catalogFilter === 'STAR' && !c.isStar) return false;
+        if (state.catalogFilter === 'QUOTE' && activeReqCount === 0) return false;
+
+        if (!query) return true;
+        return (
+          (c.name || '').toLowerCase().includes(query) ||
+          (c.phone || '').toLowerCase().includes(query) ||
+          (c.qrId || '').toLowerCase().includes(query) ||
+          (c.adminNote || '').toLowerCase().includes(query) ||
+          (c.customStatusTag || '').toLowerCase().includes(query)
+        );
+      });
+
+      if (!filteredIds.length) {
+        listEl.innerHTML = `<p class="text-xs text-mocha text-center py-4 bg-vanilla rounded-2xl border border-orange-100">No se encontraron clientas con ese criterio.</p>`;
+        return;
+      }
+
+      listEl.innerHTML = filteredIds.map(id => {
+        const c = state.clients[id];
+        const isSel = id === state.selectedId;
+        const reqCount = (c.quoteRequests || []).length;
+        return `
+          <div 
+            onclick="selectAdminClient('${esc(id)}')"
+            class="cursor-pointer p-3 rounded-2xl border-2 transition flex items-center justify-between gap-2 ${
+              isSel ? 'bg-peachCream/80 border-blushPink shadow-sm' : 'bg-vanilla hover:bg-orange-50/60 border-orange-100'
+            }"
+          >
+            <div class="min-w-0 flex-1">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <p class="font-extrabold text-xs text-espresso truncate">${esc(c.name)}</p>
+                ${c.isStar ? '<span class="text-[10px] font-extrabold bg-amber-200 text-amber-900 px-1.5 py-0.2 rounded-full">⭐ VIP</span>' : ''}
+                ${getStatusBadgeHTML(c)}
+                ${reqCount > 0 ? `<span class="text-[10px] font-extrabold bg-blushPink text-white px-2 py-0.5 rounded-full">📩 ${reqCount} solicitud${reqCount > 1 ? 'es' : ''}</span>` : ''}
+              </div>
+              <p class="text-[11px] text-mocha font-semibold truncate mt-0.5">
+                <span class="font-mono">${esc(c.qrId)}</span> · 🧶 ${c.stamps}/10 ${c.isStar ? `· ⭐ ${c.starStamps || 0}/20` : ''}
+                ${c.adminNote ? ` · 📌 <span class="italic text-espresso">${esc(c.adminNote)}</span>` : ''}
+              </p>
+            </div>
+            <button 
+              type="button"
+              onclick="event.stopPropagation(); selectAdminClient('${esc(id)}'); openQuickNoteModal();" 
+              title="Ver o editar nota rápida"
+              class="px-2.5 py-1.5 rounded-xl bg-white border border-orange-200 text-xs hover:border-teddy shrink-0"
+            >
+              📝
+            </button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderAdminRequestsInbox() {
+      const container = document.getElementById('adminAllRequestsContainer');
+      const badge = document.getElementById('adminInboxBadgeCount');
+
+      const allItems = [];
+      Object.values(state.clients).forEach(client => {
+        (client.quoteRequests || []).forEach(req => {
+          allItems.push({ client, req });
+        });
+      });
+
+      allItems.sort((a, b) => {
+        if (a.req.status === 'pending' && b.req.status !== 'pending') return -1;
+        if (a.req.status !== 'pending' && b.req.status === 'pending') return 1;
+        return (b.req.createdAt || 0) - (a.req.createdAt || 0);
+      });
+
+      if (allItems.length > 0) {
+        badge.innerText = allItems.length;
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+
+      if (!allItems.length) {
+        container.innerHTML = `
+          <div class="bg-vanilla border border-orange-100 rounded-3xl p-8 text-center space-y-2">
+            <div class="text-3xl">🧸</div>
+            <p class="text-xs font-extrabold text-espresso">La Bandeja VIP está limpia</p>
+            <p class="text-[11px] text-mocha">Cuando tus Usuarios Estrella envíen solicitudes (1, 2 o más al mismo tiempo), aparecerán aquí.</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = allItems.map(({ client, req }) => {
+        const key = `${client.id}_${req.id}`;
+        const isPending = req.status === 'pending';
+
+        if (isPending) {
+          return `
+            <div class="bg-gradient-to-br from-amber-50 to-peachCream rounded-3xl p-4 border-2 border-amber-400 shadow-sm space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <div>
+                  <span class="text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded-full bg-amber-200 text-amber-900">
+                    ⏳ Nueva Solicitud por Responder
+                  </span>
+                  <h4 class="font-extrabold text-sm text-espresso mt-1">
+                    Clienta: <span class="text-blushPink">${esc(client.name)}</span> (${esc(client.qrId)})
+                  </h4>
+                </div>
+                <span class="text-[10px] font-bold text-mocha">${esc(fmtDate(req.createdAt))}</span>
+              </div>
+
+              <div class="bg-white/90 rounded-2xl p-3 border border-amber-200 space-y-1">
+                <p class="text-xs font-extrabold text-espresso">🧶 Amigurumi: ${esc(req.amigurumiName)}</p>
+                <p class="text-xs text-mocha leading-relaxed">${esc(req.description)}</p>
+                ${req.referencePhoto ? `
+                  <div class="pt-2">
+                    <img src="${esc(req.referencePhoto)}" onclick="openRawPhotoModal(this.src)" class="w-32 h-32 object-cover rounded-xl border border-orange-200 cursor-pointer" alt="Referencia" />
+                  </div>
+                ` : ''}
+              </div>
+
+              <div class="bg-white rounded-2xl p-3.5 border border-teal-200 space-y-2.5">
+                <p class="text-[11px] font-extrabold text-teal-800 uppercase">✅ Opción 1: Aceptar y Enviar Presupuesto / Anticipo</p>
+                <div class="grid grid-cols-2 gap-2">
+                  <div>
+                    <label class="text-[10px] font-bold text-mocha">Presupuesto Total ($):</label>
+                    <input id="accTotal_${esc(key)}" type="number" placeholder="Ej. 650" class="w-full mt-0.5 bg-vanilla border border-orange-200 rounded-xl px-2.5 py-1.5 text-xs font-extrabold text-espresso" />
+                  </div>
+                  <div>
+                    <label class="text-[10px] font-bold text-blushPink">Anticipo para Iniciar ($):</label>
+                    <input id="accAdv_${esc(key)}" type="number" placeholder="Ej. 325" class="w-full mt-0.5 bg-vanilla border border-pink-200 rounded-xl px-2.5 py-1.5 text-xs font-extrabold text-blushPink" />
+                  </div>
+                </div>
+                <div>
+                  <label class="text-[10px] font-bold text-mocha">Mensaje de aceptación para la clienta:</label>
+                  <input id="accMsg_${esc(key)}" type="text" value="¡Gracias! Hemos recibido tu pedido, en cuanto recibamos tu anticipo comenzaremos a trabajar en tu Gumi 🧸" class="w-full mt-0.5 bg-vanilla border border-orange-200 rounded-xl px-2.5 py-1.5 text-xs font-bold text-espresso" />
+                </div>
+                <button onclick="adminAcceptQuoteItem('${esc(client.id)}', '${esc(req.id)}')" class="w-full py-2.5 rounded-xl bg-mintPastel hover:opacity-95 text-white font-extrabold text-xs uppercase tracking-wider shadow">
+                  ✅ Aceptar Pedido y Mandar Presupuesto
+                </button>
+              </div>
+
+              <div class="bg-red-50/70 rounded-2xl p-3.5 border border-red-200 space-y-2">
+                <div class="flex items-center justify-between">
+                  <p class="text-[11px] font-extrabold text-red-700 uppercase">❌ Opción 2: Rechazar Solicitud (Se elimina de bandeja)</p>
+                  <button onclick="document.getElementById('rejBox_${esc(key)}').classList.toggle('hidden')" class="text-[11px] font-extrabold text-red-600 underline">
+                    Escribir motivo
+                  </button>
+                </div>
+                <div id="rejBox_${esc(key)}" class="hidden space-y-2 pt-1">
+                  <textarea id="rejReason_${esc(key)}" rows="2" placeholder="Escribe por qué fue rechazado (ej. Agenda llena para esta fecha o falta de ese material)..." class="w-full bg-white border border-red-300 rounded-xl p-2.5 text-xs font-bold text-espresso"></textarea>
+                  <button onclick="adminRejectQuoteItem('${esc(client.id)}', '${esc(req.id)}')" class="w-full py-2.5 rounded-xl bg-red-500 hover:bg-red-600 text-white font-extrabold text-xs uppercase tracking-wider shadow">
+                    ❌ Confirmar Rechazo y Eliminar de Bandeja
+                  </button>
+                </div>
+              </div>
+            </div>
+          `;
+        }
+
+        return `
+          <div class="bg-white rounded-3xl p-4 border-2 border-teal-300 shadow-sm space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <span class="text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded-full ${req.depositReceived ? 'bg-teal-100 text-teal-900' : 'bg-amber-100 text-amber-900'}">
+                  ${req.depositReceived ? '💰 Anticipo Recibido • En Tejido' : '⏳ Aceptado • Esperando Anticipo'}
+                </span>
+                <h4 class="font-extrabold text-sm text-espresso mt-1">
+                  ${esc(client.name)} — <span class="text-teddyDark">${esc(req.amigurumiName)}</span>
+                </h4>
+              </div>
+              <span class="text-xs font-extrabold text-espresso">Total: $${req.estimatedPrice || 0}</span>
+            </div>
+
+            <p class="text-xs text-mocha">${esc(req.description)}</p>
+            <p class="text-[11px] text-mocha font-bold">
+              Anticipo solicitado: <strong class="text-blushPink">$${req.requiredAdvance || 0}</strong> · Mensaje: "${esc(req.adminMessage)}"
+            </p>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1">
+              ${!req.depositReceived ? `
+                <button onclick="adminMarkQuoteDepositReceived('${esc(client.id)}', '${esc(req.id)}')" class="py-2.5 px-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-extrabold text-xs shadow">
+                  💰 Marcar Anticipo Recibido
+                </button>
+              ` : `
+                <button onclick="selectAdminClient('${esc(client.id)}'); switchAdminTab('order');" class="py-2.5 px-3 rounded-xl bg-peachCream text-blushPink border border-pink-200 font-extrabold text-xs">
+                  🧶 Ver en Rastreador
+                </button>
+              `}
+              <button onclick="adminFinalizeAcceptedRequest('${esc(client.id)}', '${esc(req.id)}')" class="sm:col-span-2 py-2.5 px-3 rounded-xl bg-espresso hover:opacity-95 text-white font-extrabold text-xs uppercase tracking-wider shadow">
+                🏁 Pedido Finalizado (Quitar de Bandeja)
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function adminAcceptQuoteItem(clientId, reqId) {
+      const c = state.clients[clientId];
+      if (!c) return;
+      const key = `${clientId}_${reqId}`;
+      const total = Math.max(0, parseFloat(document.getElementById(`accTotal_${key}`)?.value) || 0);
+      const reqAdv = Math.max(0, parseFloat(document.getElementById(`accAdv_${key}`)?.value) || 0);
+      const msg = (document.getElementById(`accMsg_${key}`)?.value || '').trim() || '¡Gracias! Hemos recibido tu pedido, comenzaremos a trabajar en cuanto quede el anticipo 🧸';
+
+      if (total <= 0) {
+        alert('Por favor ingresa el Presupuesto Total aproximado ($) del amigurumi.');
+        return;
+      }
+
+      const list = [...(c.quoteRequests || [])];
+      const idx = list.findIndex(r => r.id === reqId);
+      if (idx === -1) return;
+
+      const item = list[idx];
+      list[idx] = {
+        ...item,
+        status: 'accepted',
+        estimatedPrice: total,
+        requiredAdvance: reqAdv,
+        depositReceived: false,
+        adminMessage: msg,
+        respondedAt: Date.now()
+      };
+
+      const ref = fdb.collection('clients').doc(clientId);
+      try {
+        const batch = fdb.batch();
+        batch.update(ref, {
+          quoteRequests: list,
+          orderTitle: item.amigurumiName,
+          orderDate: 'Esperando anticipo para agendar',
+          totalPrice: total,
+          requiredAdvance: reqAdv,
+          advancePrice: 0,
+          awaitingDeposit: true,
+          orderStep: 0,
+          lastQuoteFeedback: {
+            type: 'accepted',
+            amigurumiName: item.amigurumiName,
+            message: `${msg} (Presupuesto: $${total} • Anticipo para iniciar: $${reqAdv})`,
+            at: Date.now()
+          },
+          lastEvent: {
+            msg: `✅ ¡Tu solicitud "${item.amigurumiName}" fue aceptada! Presupuesto: $${total} (Anticipo para iniciar: $${reqAdv}).`,
+            at: Date.now()
+          }
+        });
+        batch.set(ref.collection('history').doc(), {
+          msg: `Solicitud aceptada ("${item.amigurumiName}") · Presupuesto $${total} · Anticipo requerido $${reqAdv}`,
+          by: 'admin',
+          at: TS()
+        });
+        await batch.commit();
+        state.selectedId = clientId;
+        adminOrderDirty = false;
+        notifyClient(clientId, '✅ ¡Tu solicitud fue aceptada!', `${item.amigurumiName}: total $${total}, anticipo $${reqAdv}`, 'order');
+        showToast(`✅ Presupuesto enviado a ${c.name}. Queda en bandeja hasta finalizar.`);
+      } catch (e) {
+        alert(dbErrorMsg(e));
+      }
+    }
+
+    async function adminRejectQuoteItem(clientId, reqId) {
+      const c = state.clients[clientId];
+      if (!c) return;
+      const key = `${clientId}_${reqId}`;
+      const reason = (document.getElementById(`rejReason_${key}`)?.value || '').trim();
+
+      if (!reason) {
+        alert('Por favor escribe el motivo por el cual se rechaza el pedido para avisarle al cliente.');
+        return;
+      }
+
+      const list = [...(c.quoteRequests || [])];
+      const item = list.find(r => r.id === reqId);
+      if (!item) return;
+
+      const remaining = list.filter(r => r.id !== reqId);
+      const ref = fdb.collection('clients').doc(clientId);
+
+      try {
+        const batch = fdb.batch();
+        batch.update(ref, {
+          quoteRequests: remaining,
+          lastQuoteFeedback: {
+            type: 'rejected',
+            amigurumiName: item.amigurumiName,
+            message: reason,
+            at: Date.now()
+          },
+          lastEvent: {
+            msg: `❌ Tu solicitud para "${item.amigurumiName}" fue rechazada. Motivo: ${reason}`,
+            at: Date.now()
+          }
+        });
+        batch.set(ref.collection('history').doc(), {
+          msg: `Solicitud rechazada ("${item.amigurumiName}") · Motivo: ${reason}`,
+          by: 'admin',
+          at: TS()
+        });
+        await batch.commit();
+        notifyClient(clientId, '🧶 Respuesta a tu solicitud', `"${item.amigurumiName}" no está disponible. Motivo: ${reason}`, 'vip');
+        showToast(`❌ Solicitud rechazada y eliminada de la bandeja.`);
+      } catch (e) {
+        alert(dbErrorMsg(e));
+      }
+    }
+
+    async function adminMarkQuoteDepositReceived(clientId, reqId) {
+      const c = state.clients[clientId];
+      if (!c) return;
+      const list = [...(c.quoteRequests || [])];
+      const idx = list.findIndex(r => r.id === reqId);
+      if (idx === -1) return;
+
+      const item = list[idx];
+      list[idx] = { ...item, depositReceived: true };
+      const paidAdvance = item.requiredAdvance || c.requiredAdvance || 0;
+
+      const ref = fdb.collection('clients').doc(clientId);
+      try {
+        const batch = fdb.batch();
+        batch.update(ref, {
+          quoteRequests: list,
+          orderTitle: item.amigurumiName,
+          totalPrice: item.estimatedPrice || c.totalPrice || 0,
+          advancePrice: paidAdvance,
+          awaitingDeposit: false,
+          orderStep: 0,
+          lastEvent: {
+            msg: `💰 ¡Anticipo recibido ($${paidAdvance})! Tu pedido "${item.amigurumiName}" ya tiene abierto el seguimiento en tiempo real.`,
+            at: Date.now()
+          }
+        });
+        batch.set(ref.collection('history').doc(), {
+          msg: `💰 Anticipo recibido ($${paidAdvance}) para "${item.amigurumiName}". Rastreador desbloqueado`,
+          by: 'admin',
+          at: TS()
+        });
+        await batch.commit();
+        state.selectedId = clientId;
+        adminOrderDirty = false;
+        notifyClient(clientId, '💰 ¡Anticipo recibido!', `Ya puedes seguir en vivo tu pedido "${item.amigurumiName}".`, 'order');
+        showToast(`💰 ¡Anticipo confirmado! Se desbloqueó el rastreador de ${c.name}.`);
+      } catch (e) {
+        alert(dbErrorMsg(e));
+      }
+    }
+
+    async function adminFinalizeAcceptedRequest(clientId, reqId) {
+      const c = state.clients[clientId];
+      if (!c) return;
+      const list = [...(c.quoteRequests || [])];
+      const item = list.find(r => r.id === reqId);
+      if (!item) return;
+
+      if (!confirm(`¿Marcar el pedido "${item.amigurumiName}" de ${c.name} como Pedido Finalizado y quitarlo de la Bandeja VIP?`)) return;
+
+      const remaining = list.filter(r => r.id !== reqId);
+      const ref = fdb.collection('clients').doc(clientId);
+      try {
+        const batch = fdb.batch();
+        batch.update(ref, {
+          quoteRequests: remaining,
+          orderStep: 4,
+          awaitingDeposit: false,
+          lastEvent: {
+            msg: `🏁 ¡Tu pedido "${item.amigurumiName}" ha sido finalizado con éxito! Gracias por confiar en Gumi Gumiland 🧸`,
+            at: Date.now()
+          }
+        });
+        batch.set(ref.collection('history').doc(), {
+          msg: `🏁 Pedido Finalizado: "${item.amigurumiName}"`,
+          by: 'admin',
+          at: TS()
+        });
+        await batch.commit();
+        notifyClient(clientId, '🏁 ¡Pedido finalizado!', `"${item.amigurumiName}" está listo. Gracias por confiar en Gumi Gumiland 🧸`, 'order');
+        showToast(`🏁 Pedido finalizado y removido de la Bandeja VIP.`);
+      } catch (e) {
+        alert(dbErrorMsg(e));
+      }
+    }
+
+    function renderAdminScreen() {
+      const ids = Object.keys(state.clients);
+      document.getElementById('adminClientCount').innerText = `${ids.length} clienta${ids.length === 1 ? '' : 's'} en el club`;
+
+      renderAdminRequestsInbox();
+      renderAdminCatalog();
+
+      const c = state.clients[state.selectedId];
+      const profileCard = document.getElementById('adminSelectedProfileCard');
+
+      if (!c) {
+        profileCard.classList.add('opacity-50');
+        document.getElementById('adminHeaderActiveClient').innerText = 'Ninguna';
+        document.getElementById('adminOrderClientName').innerText = '—';
+        return;
+      }
+      profileCard.classList.remove('opacity-50');
+
+      document.getElementById('adminHeaderActiveClient').innerText = c.name;
+      document.getElementById('adminOrderClientName').innerText = `${c.name} (${c.qrId})`;
+      document.getElementById('adminSelNameTitle').innerText = c.name;
+      document.getElementById('adminSelStarBadge').classList.toggle('hidden', !c.isStar);
+      document.getElementById('adminSelectedStamps').innerText = `${c.stamps} / 10`;
+      document.getElementById('adminSelectedQrId').innerText = c.qrId;
+      document.getElementById('adminSelectedPhoneText').innerText = c.phone || 'Sin teléfono';
+      document.getElementById('adminQuickNotePreview').innerText = c.adminNote || 'Sin nota registrada (Toca para escribir una nota rápida)';
+
+      setIfIdle('adminClientStatusSelect', c.status || 'activo');
+      setIfIdle('adminClientCustomTag', c.customStatusTag || '');
+
+      const starToggle = document.getElementById('adminClientIsStarToggle');
+      if (starToggle) starToggle.checked = Boolean(c.isStar);
+
+      const starControls = document.getElementById('adminStarStampsControls');
+      if (c.isStar) {
+        starControls.classList.remove('hidden');
+        starControls.classList.add('flex');
+        document.getElementById('adminSelectedStarStamps').innerText = `${c.starStamps || 0} / 20`;
+      } else {
+        starControls.classList.add('hidden');
+        starControls.classList.remove('flex');
+      }
+
+      if (!adminOrderDirty) {
+        setIfIdle('adminOrderTitleInput', c.orderTitle);
+        setIfIdle('adminOrderDateInput', c.orderDate);
+        setIfIdle('adminOrderDateISO', c.orderDateISO || '');
+        setIfIdle('adminOrderStepInput', c.awaitingDeposit ? -1 : c.orderStep);
+        setIfIdle('adminTotalInput', c.totalPrice);
+        setIfIdle('adminRequiredAdvanceInput', c.requiredAdvance || 0);
+        setIfIdle('adminAdvanceInput', c.advancePrice);
+      }
+
+      if (!adminSettingsDirty) {
+        setIfIdle('adminGlobalClabe', state.settings.clabe);
+        setIfIdle('adminGlobalWhatsapp', state.settings.whatsapp || OFFICIAL_WHATSAPP);
+        setIfIdle('adminGlobalBank', state.settings.bankName);
+      }
+
+      renderAdminHistory();
+    }
+
+    function handleAdminStepSelectorChange(val) {
+      adminOrderDirty = true;
+      const stepNum = parseInt(val, 10);
+      if (stepNum >= 0) {
+        const reqAdv = parseFloat(document.getElementById('adminRequiredAdvanceInput').value) || 0;
+        const curAdv = parseFloat(document.getElementById('adminAdvanceInput').value) || 0;
+        if (curAdv === 0 && reqAdv > 0) {
+          document.getElementById('adminAdvanceInput').value = reqAdv;
+        }
+      }
+    }
+
+    function renderAdminHistory() {
+      const box = document.getElementById('adminHistory');
+      if (!box) return;
+      const c = state.clients[state.selectedId];
+      document.getElementById('adminHistoryName').innerText = c ? c.name : '—';
+      box.innerHTML = state.selHistory.length
+        ? state.selHistory.map(h => `
+            <div class="flex items-start justify-between gap-3 py-2 border-b border-orange-100 last:border-0">
+              <p class="text-xs font-bold text-espresso">${esc(h.msg)} <span class="text-mocha font-semibold">· ${esc(h.by)}</span></p>
+              <span class="text-[10px] font-bold text-mocha whitespace-nowrap">${esc(fmtDate(h.at))}</span>
+            </div>
+          `).join('')
+        : '<p class="text-xs text-mocha">Sin movimientos todavía.</p>';
+    }
+
+    function selectAdminClient(id) {
+      state.selectedId = id || null;
+      adminOrderDirty = false;
+      subscribeSelectedHistory();
       renderAdminScreen();
     }
 
-    function adminAddStampToSelected() {
-      const c = db.clients[selectedAdminClientPhone];
+    async function adminUpdateClientMeta() {
+      const c = state.clients[state.selectedId];
       if (!c) return;
-      if (c.stamps < 10) {
-        c.stamps += 1;
-        const msg = c.stamps === 10
-          ? '🎁 ¡Felicidades! Completaste tus 10 sellos en Gumi Club. ¡Tienes un Mini-Gumi gratis!'
-          : `🧸 ¡Se agregó el Sello #${c.stamps} a tu tarjeta Gumi Club!`;
-        saveDB(msg, c.phone);
-        showToast(`✅ Sello #${c.stamps} aplicado a ${c.name}`);
-      } else {
-        alert('Esta clienta ya tiene los 10 sellos completos. Presiona "Canjear / 0" tras entregarle su regalo.');
+      const status = document.getElementById('adminClientStatusSelect').value;
+      const customStatusTag = document.getElementById('adminClientCustomTag').value.trim();
+      try {
+        await fdb.collection('clients').doc(c.id).update({ status, customStatusTag });
+        showToast(`🏷️ Estado actualizado para ${c.name}`);
+      } catch (e) { alert(dbErrorMsg(e)); }
+    }
+
+    function openQuickNoteModal() {
+      const c = state.clients[state.selectedId];
+      if (!c) { alert('Selecciona primero una clienta.'); return; }
+      document.getElementById('quickNoteClientTitle').innerText = `📌 Nota de ${c.name}`;
+      document.getElementById('quickNoteTextarea').value = c.adminNote || '';
+      document.getElementById('quickNoteModal').classList.remove('hidden');
+    }
+
+    function closeQuickNoteModal() {
+      document.getElementById('quickNoteModal').classList.add('hidden');
+    }
+
+    async function saveQuickNoteModal() {
+      const c = state.clients[state.selectedId];
+      if (!c) return;
+      const adminNote = document.getElementById('quickNoteTextarea').value.trim();
+      try {
+        await writeAdminNote(c, adminNote);
+        closeQuickNoteModal();
+        showToast(`📌 Nota guardada en el perfil de ${c.name}`);
+      } catch (e) { alert(dbErrorMsg(e)); }
+    }
+
+    async function adminDeleteSelectedUser() {
+      const c = state.clients[state.selectedId];
+      if (!c) { alert('Selecciona primero una clienta.'); return; }
+      if (!confirm(`⚠️ ¿Seguro que deseas eliminar a "${c.name}" (${c.qrId}) de Gumi Club?\n\nSe borran su tarjeta, sus fotos, su historial y tu nota, y esa cuenta ya no podrá entrar. No se puede deshacer.`)) return;
+
+      const ref = fdb.collection('clients').doc(c.id);
+      try {
+        // Queda una marca de baja sin datos personales. Si se borrara el documento
+        // completo, la app le crearía otra tarjeta la próxima vez que entrara.
+        await ref.set({ uid: c.id, deleted: true, deletedAt: TS(), createdAt: c.createdAt || TS() });
+        try {
+          await fdb.collection('adminNotes').doc(c.id).delete();
+          for (const sub of ['photos', 'history', 'fcmTokens']) {
+            const docs = (await ref.collection(sub).get()).docs;
+            for (let i = 0; i < docs.length; i += 400) {
+              const clean = fdb.batch();
+              docs.slice(i, i + 400).forEach(d => clean.delete(d.ref));
+              await clean.commit();
+            }
+          }
+        } catch (e) {
+          alert(`${c.name} ya no puede entrar, pero no se pudieron borrar sus fotos e historial. Publica las reglas nuevas (firestore.rules v3.5) en Firebase.`);
+          return;
+        }
+        showToast(`🗑️ ${c.name} fue eliminada del club.`);
+      } catch (e) { alert(dbErrorMsg(e)); }
+    }
+
+    async function adminToggleStarRole(isStar) {
+      const c = state.clients[state.selectedId];
+      if (!c) return;
+      const ref = fdb.collection('clients').doc(c.id);
+      try {
+        const msg = isStar
+          ? '⭐ ¡Felicidades! Gumi Gumiland te ascendió a Usuario Estrella VIP. Desbloqueaste tu tarjeta de 20 sellos (15% desc.), tu QR Estrella y el Cotizador Prioritario.'
+          : 'Tu nivel de tarjeta fue actualizado por Gumi Gumiland.';
+        const batch = fdb.batch();
+        batch.update(ref, {
+          isStar: Boolean(isStar),
+          starStamps: typeof c.starStamps === 'number' ? c.starStamps : 0,
+          lastEvent: { msg, at: Date.now() }
+        });
+        batch.set(ref.collection('history').doc(), {
+          msg: isStar ? '⭐ Ascendida a Usuario Estrella VIP' : 'Rol Estrella desactivado',
+          by: 'admin',
+          at: TS()
+        });
+        await batch.commit();
+        notifyClient(c.id, isStar ? '⭐ ¡Ahora eres Usuario Estrella!' : 'Tu tarjeta fue actualizada', msg, 'card');
+        showToast(isStar ? `⭐ ${c.name} ahora es Usuario Estrella VIP` : `Rol actualizado para ${c.name}`);
+      } catch (e) { alert(dbErrorMsg(e)); }
+    }
+
+    async function adminAddStarStampToSelected() {
+      const c = state.clients[state.selectedId];
+      if (!c) { alert('Primero selecciona una clienta.'); return; }
+      const ref = fdb.collection('clients').doc(c.id);
+      try {
+        const next = await fdb.runTransaction(async (tx) => {
+          const snap = await tx.get(ref);
+          const data = snap.data() || {};
+          const cur = data.starStamps || 0;
+          if (cur >= 20) throw new Error('FULL_STAR');
+          const n = cur + 1;
+          const msg = n === 20
+            ? '👑 ¡Increíble! Completaste tus 20 sellos Estrella. ¡Desbloqueaste tu 15% de Descuento Especial!'
+            : `⭐ ¡Sello Estrella VIP #${n}/20 agregado a tu Tarjeta Estrella!`;
+          tx.update(ref, { isStar: true, starStamps: n, lastEvent: { msg, at: Date.now() } });
+          tx.set(ref.collection('history').doc(), { msg: `Sello Estrella VIP #${n}/20 aplicado (QR Estrella)`, by: 'admin', at: TS() });
+          return n;
+        });
+        notifyClient(c.id, '⭐ Nuevo Sello Estrella', next === 20 ? '👑 ¡Completaste 20 sellos! Desbloqueaste tu 15% de descuento.' : `Llevas ${next} de 20 sellos VIP.`, 'card');
+        showToast(`⭐ Sello Estrella VIP #${next}/20 aplicado a ${c.name}`);
+      } catch (e) {
+        if (e && e.message === 'FULL_STAR') {
+          alert('Esta clienta ya tiene los 20 sellos Estrella. Usa el botón 🔄 0/20 tras aplicarle su 15% de descuento.');
+        } else {
+          alert(dbErrorMsg(e));
+        }
       }
     }
 
-    function adminResetSelectedStamps() {
-      const c = db.clients[selectedAdminClientPhone];
+    async function adminResetStarStamps() {
+      const c = state.clients[state.selectedId];
       if (!c) return;
-      c.stamps = 0;
-      saveDB('✨ ¡Premio entregado! Tu nueva tarjeta Gumi Club está lista.', c.phone);
-      showToast(`🔄 Tarjeta reiniciada para ${c.name}`);
+      if (!confirm(`¿Aplicar el 15% de descuento y reiniciar la Tarjeta Estrella de ${c.name} a 0/20?`)) return;
+      const ref = fdb.collection('clients').doc(c.id);
+      try {
+        const batch = fdb.batch();
+        batch.update(ref, {
+          starStamps: 0,
+          lastEvent: { msg: '👑 ¡15% de Descuento Estrella aplicado! Tu nueva tarjeta VIP 0/20 está lista.', at: Date.now() }
+        });
+        batch.set(ref.collection('history').doc(), { msg: '15% de descuento Estrella canjeado (0/20)', by: 'admin', at: TS() });
+        await batch.commit();
+        showToast(`🔄 Tarjeta Estrella reiniciada para ${c.name}`);
+      } catch (e) { alert(dbErrorMsg(e)); }
     }
 
-    function adminSaveClientOrder() {
-      const c = db.clients[selectedAdminClientPhone];
-      if (!c) return;
-      c.orderTitle = document.getElementById('adminOrderTitleInput').value.trim();
-      c.orderDate = document.getElementById('adminOrderDateInput').value.trim();
-      c.orderStep = parseInt(document.getElementById('adminOrderStepInput').value, 10);
-      c.totalPrice = parseFloat(document.getElementById('adminTotalInput').value) || 0;
-      c.advancePrice = parseFloat(document.getElementById('adminAdvanceInput').value) || 0;
-
-      const stepText = ORDER_STEPS[c.orderStep];
-      saveDB(`📦 Tu pedido "${c.orderTitle}" avanzó a: ${stepText}`, c.phone);
-      showToast(`🔔 Pedido actualizado y notificado a ${c.name}`);
+    function syncDateInputFromISO(isoVal) {
+      if (!isoVal) return;
+      adminOrderDirty = true;
+      try {
+        const [y, m, d] = isoVal.split('-').map(Number);
+        const dateObj = new Date(y, m - 1, d);
+        const formatted = dateObj.toLocaleDateString('es-MX', { weekday: 'short', day: '2-digit', month: 'short' });
+        document.getElementById('adminOrderDateInput').value = `Entrega: ${formatted}`;
+      } catch (e) {}
     }
 
-    function adminUploadOrderPhoto(event) {
+    function adminScheduleCalendar(mode) {
+      const c = state.clients[state.selectedId];
+      if (!c) { alert('Selecciona primero una clienta.'); return; }
+      const isoDate = document.getElementById('adminOrderDateISO').value;
+      const orderTitle = document.getElementById('adminOrderTitleInput').value.trim() || c.orderTitle || 'Amigurumi';
+
+      if (!isoDate) {
+        alert('Selecciona primero el día exacto en el selector de fecha del calendario.');
+        return;
+      }
+
+      const cleanDate = isoDate.replace(/-/g, '');
+      const eventTitle = `Entrega Gumi Gumiland: ${c.name} - ${orderTitle}`;
+      const pending = Math.max(0, (parseFloat(document.getElementById('adminTotalInput').value) || 0) - (parseFloat(document.getElementById('adminAdvanceInput').value) || 0));
+      const details = `Cliente: ${c.name} (${c.qrId}) | WhatsApp: ${c.phone || 'N/A'} | Pedido: ${orderTitle} | Saldo por liquidar: $${pending} | Nota: ${c.adminNote || 'Sin nota'}`;
+
+      if (mode === 'GOOGLE') {
+        const gUrl = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(eventTitle)}&dates=${cleanDate}T100000/${cleanDate}T110000&details=${encodeURIComponent(details)}`;
+        window.open(gUrl, '_blank');
+        return;
+      }
+
+      const icsContent = [
+        'BEGIN:VCALENDAR',
+        'VERSION:2.0',
+        'PRODID:-//Gumi Gumiland//Gumi Club v3.5//ES',
+        'BEGIN:VEVENT',
+        `UID:gumi-${c.id}-${Date.now()}@gumigumiland.com`,
+        `DTSTAMP:${cleanDate}T090000Z`,
+        `DTSTART:${cleanDate}T100000`,
+        `DTEND:${cleanDate}T110000`,
+        `SUMMARY:${eventTitle}`,
+        `DESCRIPTION:${details.replace(/\n/g, ' ')}`,
+        'BEGIN:VALARM',
+        'TRIGGER:-PT2H',
+        'ACTION:DISPLAY',
+        'DESCRIPTION:Recordatorio de entrega Gumi Gumiland',
+        'END:VALARM',
+        'END:VEVENT',
+        'END:VCALENDAR'
+      ].join('\r\n');
+
+      const blob = new Blob([icsContent], { type: 'text/calendar;charset=utf-8' });
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.setAttribute('download', `Entrega_${c.name.replace(/\s+/g, '_')}.ics`);
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      showToast('📅 Recordatorio listo para agregar a tu Calendario.');
+    }
+
+    async function openAdminCameraCaptureModal() {
+      const c = state.clients[state.selectedId];
+      if (!c) { alert('Selecciona primero una clienta.'); return; }
+      const modal = document.getElementById('adminCameraModal');
+      const video = document.getElementById('adminLiveVideo');
+      modal.classList.remove('hidden');
+
+      try {
+        adminVideoStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: 'environment' }, width: { ideal: 1080 }, height: { ideal: 1080 } },
+          audio: false
+        });
+        video.srcObject = adminVideoStream;
+      } catch (e) {
+        alert('No se pudo abrir el visor en vivo. Puedes tocar el botón "📱 Nativa" ahí mismo para usar la cámara de tu teléfono.');
+      }
+    }
+
+    function closeAdminCameraCaptureModal() {
+      document.getElementById('adminCameraModal').classList.add('hidden');
+      if (adminVideoStream) {
+        adminVideoStream.getTracks().forEach(t => t.stop());
+        adminVideoStream = null;
+      }
+    }
+
+    async function capturePhotoFromLiveVideo() {
+      const video = document.getElementById('adminLiveVideo');
+      const c = state.clients[state.selectedId];
+      if (!video || !video.videoWidth || !c) {
+        alert('Espera un segundo a que cargue la imagen de la cámara.');
+        return;
+      }
+
+      const maxSize = 800;
+      const scale = Math.min(1, maxSize / Math.max(video.videoWidth, video.videoHeight));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(video.videoWidth * scale);
+      canvas.height = Math.round(video.videoHeight * scale);
+      canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.75);
+
+      closeAdminCameraCaptureModal();
+      await saveOrderPhotoDataUrl(c, dataUrl);
+    }
+
+    async function adminAddStampToSelected() {
+      const c = state.clients[state.selectedId];
+      if (!c) { alert('Primero selecciona una clienta.'); return; }
+      const ref = fdb.collection('clients').doc(c.id);
+      try {
+        const n = await fdb.runTransaction(async (tx) => {
+          const snap = await tx.get(ref);
+          const data = snap.data() || {};
+          const cur = data.stamps || 0;
+          if (cur >= 10) throw new Error('FULL');
+          const next = cur + 1;
+          const updates = {
+            stamps: next,
+            lastEvent: {
+              msg: next === 10
+                ? '🎁 ¡Felicidades! Completaste tus 10 sellos en Gumi Club. ¡Tienes un Mini-Gumi gratis!'
+                : `🧸 ¡Se agregó el Sello Clásico #${next}/10 a tu tarjeta Gumi Club!`,
+              at: Date.now()
+            }
+          };
+          tx.update(ref, updates);
+          tx.set(ref.collection('history').doc(), { msg: `Sello Clásico #${next}/10 aplicado`, by: 'admin', at: TS() });
+          return next;
+        });
+        notifyClient(c.id, '🧸 Nuevo sello en tu tarjeta', n === 10 ? '🎁 ¡Completaste tus 10 sellos! Tienes un Mini-Gumi gratis.' : `Llevas ${n} de 10 sellos.`, 'card');
+        showToast(`🧸 Sello Clásico #${n}/10 aplicado a ${c.name}`);
+      } catch (e) {
+        if (e && e.message === 'FULL') {
+          alert('Esta clienta ya tiene los 10 sellos completos. Presiona "0/10" tras entregarle su regalo.');
+        } else {
+          alert(dbErrorMsg(e));
+        }
+      }
+    }
+
+    async function adminResetSelectedStamps() {
+      const c = state.clients[state.selectedId];
+      if (!c) { alert('Primero selecciona una clienta.'); return; }
+      if (!confirm(`¿Canjear el premio y reiniciar la tarjeta clásica de ${c.name} a 0 sellos?`)) return;
+      const ref = fdb.collection('clients').doc(c.id);
+      try {
+        const batch = fdb.batch();
+        batch.update(ref, { stamps: 0, lastEvent: { msg: '✨ ¡Premio entregado! Tu nueva tarjeta Gumi Club está lista.', at: Date.now() } });
+        batch.set(ref.collection('history').doc(), { msg: 'Premio canjeado. Tarjeta reiniciada a 0 sellos', by: 'admin', at: TS() });
+        await batch.commit();
+        showToast(`🔄 Tarjeta clásica reiniciada para ${c.name}`);
+      } catch (e) { alert(dbErrorMsg(e)); }
+    }
+
+    async function adminSaveClientOrder() {
+      const c = state.clients[state.selectedId];
+      if (!c) { alert('Primero selecciona una clienta.'); return; }
+      const title = document.getElementById('adminOrderTitleInput').value.trim() || 'Amigurumi Gumi Gumiland';
+      const date = document.getElementById('adminOrderDateInput').value.trim();
+      const dateISO = document.getElementById('adminOrderDateISO').value || '';
+      const rawStep = parseInt(document.getElementById('adminOrderStepInput').value, 10);
+      const total = Math.max(0, parseFloat(document.getElementById('adminTotalInput').value) || 0);
+      const reqAdv = Math.max(0, parseFloat(document.getElementById('adminRequiredAdvanceInput').value) || 0);
+      const advance = Math.max(0, parseFloat(document.getElementById('adminAdvanceInput').value) || 0);
+
+      const isAwaitingDeposit = rawStep === -1;
+      const cleanStep = isAwaitingDeposit ? 0 : Math.max(0, rawStep || 0);
+
+      const updatedReqs = (c.quoteRequests || []).map(r => {
+        if (!isAwaitingDeposit && r.amigurumiName === title) {
+          return { ...r, depositReceived: true, estimatedPrice: total, requiredAdvance: reqAdv };
+        }
+        return r;
+      });
+
+      const eventMsg = isAwaitingDeposit
+        ? `📋 Presupuesto listo para "${title}": Total $${total} (Anticipo para iniciar: $${reqAdv}).`
+        : `📦 Tu pedido "${title}" avanzó a: ${ORDER_STEPS[cleanStep]}`;
+
+      const ref = fdb.collection('clients').doc(c.id);
+      try {
+        const batch = fdb.batch();
+        batch.update(ref, {
+          orderTitle: title,
+          orderDate: date,
+          orderDateISO: dateISO,
+          awaitingDeposit: isAwaitingDeposit,
+          orderStep: cleanStep,
+          totalPrice: total,
+          requiredAdvance: reqAdv,
+          advancePrice: advance,
+          quoteRequests: updatedReqs,
+          lastEvent: { msg: eventMsg, at: Date.now() }
+        });
+        batch.set(ref.collection('history').doc(), {
+          msg: isAwaitingDeposit
+            ? `Presupuesto enviado "${title}" · Total $${total} · Anticipo requerido $${reqAdv}`
+            : `Pedido "${title}" · ${ORDER_STEPS[cleanStep]} · Total $${total} · Pagado $${advance}`,
+          by: 'admin',
+          at: TS()
+        });
+        await batch.commit();
+        adminOrderDirty = false;
+        notifyClient(c.id, isAwaitingDeposit ? '📋 Tu presupuesto está listo' : '📦 Tu pedido avanzó', isAwaitingDeposit ? `${title}: total $${total}, anticipo $${reqAdv}` : `${title}: ${ORDER_STEPS[cleanStep]}`, 'order');
+        showToast(isAwaitingDeposit
+          ? `📋 Presupuesto y solicitud de anticipo enviados a ${c.name}`
+          : `🔔 Rastreador actualizado y notificado a ${c.name}`);
+      } catch (e) { alert(dbErrorMsg(e)); }
+    }
+
+    async function adminUploadOrderPhoto(event) {
       const file = event.target.files[0];
-      const c = db.clients[selectedAdminClientPhone];
-      if (!file || !c) return;
-
-      const reader = new FileReader();
-      reader.onload = function(e) {
-        c.photos.unshift(e.target.result);
-        c.orderStep = 3; // Pasa automáticamente a "Sesión de fotos lista"
-        saveDB('📸 ¡Subimos fotos nuevas de tu pedido! Entra a Gumi Club para verlas.', c.phone);
-        showToast(`📸 Foto subida con éxito al pedido de ${c.name}`);
-      };
-      reader.readAsDataURL(file);
-    }
-
-    function adminUploadBrandLogo(event) {
-      const file = event.target.files[0];
+      const c = state.clients[state.selectedId];
+      event.target.value = '';
       if (!file) return;
-      const reader = new FileReader();
-      reader.onload = function(e) {
-        db.settings.brandLogo = e.target.result;
-        saveDB('🎨 Logo oficial actualizado');
-        showToast('✅ Foto de perfil de @gumigumiland_n.n integrada en la app.');
-      };
-      reader.readAsDataURL(file);
-    }
+      if (!c) { alert('Primero selecciona una clienta.'); return; }
 
-    function applyBrandLogo() {
-      const logo = db.settings.brandLogo;
-      const authImg = document.getElementById('customBrandLogoAuth');
-      const authSvg = document.getElementById('defaultBearLogoAuth');
-      const headImg = document.getElementById('customBrandLogoHeader');
-      const headBear = document.getElementById('defaultBearHeader');
-
-      if (logo) {
-        authImg.src = logo;
-        authImg.classList.remove('hidden');
-        authSvg.classList.add('hidden');
-        headImg.src = logo;
-        headImg.classList.remove('hidden');
-        headBear.classList.add('hidden');
+      try {
+        const dataUrl = await compressImage(file, 800, 0.7);
+        await saveOrderPhotoDataUrl(c, dataUrl);
+      } catch (e) {
+        alert(e && e.code ? dbErrorMsg(e) : 'No se pudo leer esa foto. Intenta con otra imagen.');
       }
     }
 
-    function adminSaveGlobalSettings() {
-      db.settings.clabe = document.getElementById('adminGlobalClabe').value.trim();
-      db.settings.whatsapp = document.getElementById('adminGlobalWhatsapp').value.trim();
-      db.settings.bankName = document.getElementById('adminGlobalBank').value.trim();
-      db.settings.adminPass = document.getElementById('adminGlobalPassword').value.trim() || 'gumi2026';
-      saveDB();
-      showToast('💾 Configuración global de Gumi Gumiland guardada.');
+    async function saveOrderPhotoDataUrl(c, dataUrl) {
+      if (dataUrl.length > 900000) { alert('La foto sigue siendo muy pesada. Intenta con otra.'); return; }
+      const ref = fdb.collection('clients').doc(c.id);
+      const batch = fdb.batch();
+      batch.set(ref.collection('photos').doc(), { data: dataUrl, at: TS() });
+      batch.update(ref, {
+        awaitingDeposit: false,
+        orderStep: 3,
+        lastEvent: { msg: '📸 ¡Subimos fotos nuevas de tu pedido! Entra a Gumi Club para verlas.', at: Date.now() }
+      });
+      batch.set(ref.collection('history').doc(), { msg: 'Foto nueva del pedido subida', by: 'admin', at: TS() });
+      await batch.commit();
+      adminOrderDirty = false;
+      notifyClient(c.id, '📸 ¡Fotos nuevas de tu Gumi!', 'Entra a Gumi Club para verlas.', 'order');
+      showToast(`📸 Foto subida con éxito al pedido de ${c.name}`);
     }
 
-    // --- ESCÁNER DE CÁMARA REAL PARA LEER EL QR DEL CLIENTE ---
+    async function adminUploadBrandLogo(event) {
+      const file = event.target.files[0];
+      event.target.value = '';
+      if (!file) return;
+      try {
+        const dataUrl = await compressImage(file, 600, 0.85);
+        await fdb.collection('settings').doc('public').set({ brandLogo: dataUrl }, { merge: true });
+        showToast('✅ Foto de perfil de @gumigumiland_n.n integrada en la app.');
+      } catch (e) {
+        alert(e && e.code ? dbErrorMsg(e) : 'No se pudo leer esa foto.');
+      }
+    }
+
+    async function adminSaveGlobalSettings() {
+      try {
+        await fdb.collection('settings').doc('public').set({
+          clabe: document.getElementById('adminGlobalClabe').value.trim(),
+          whatsapp: document.getElementById('adminGlobalWhatsapp').value.replace(/\D/g, '').slice(-10) || OFFICIAL_WHATSAPP,
+          bankName: document.getElementById('adminGlobalBank').value.trim()
+        }, { merge: true });
+        adminSettingsDirty = false;
+        showToast('💾 Configuración global de Gumi Gumiland guardada.');
+      } catch (e) { alert(dbErrorMsg(e)); }
+    }
+
+    function adminContactSelectedClient() {
+      const c = state.clients[state.selectedId];
+      if (!c || !c.phone) { alert('Esta clienta no tiene un número de WhatsApp registrado.'); return; }
+      const pending = Math.max(0, (c.totalPrice || 0) - (c.advancePrice || 0));
+      const text = encodeURIComponent(
+        `¡Hola ${c.name}! 🧸🌸 Te escribimos de Gumi Gumiland sobre tu pedido "${c.orderTitle}" (Saldo pendiente: $${pending}).`
+      );
+      window.open(`https://wa.me/52${c.phone}?text=${text}`, '_blank');
+    }
+
     function toggleCameraScanner() {
       const box = document.getElementById('qrReaderBox');
       if (!box.classList.contains('hidden')) {
@@ -1022,21 +3166,41 @@
         return;
       }
       box.classList.remove('hidden');
-      html5QrScanner = new Html5Qrcode("qr-reader");
+      scanLock = false;
+      html5QrScanner = new Html5Qrcode('qr-reader');
       html5QrScanner.start(
-        { facingMode: "environment" },
+        { facingMode: 'environment' },
         { fps: 10, qrbox: { width: 220, height: 220 } },
         (decodedText) => {
-          // Buscar al cliente por su qrId
-          const foundPhone = Object.keys(db.clients).find(
-            p => db.clients[p].qrId.toUpperCase() === decodedText.trim().toUpperCase()
+          if (scanLock) return;
+          const raw = decodedText.trim().toUpperCase();
+          let mode = 'STAMP';
+          let cleanQrId = raw;
+
+          if (raw.startsWith('GUMI-STAR|')) {
+            mode = 'STAR';
+            cleanQrId = raw.split('|')[1] || '';
+          } else if (raw.startsWith('GUMI-STAMP|')) {
+            mode = 'STAMP';
+            cleanQrId = raw.split('|')[1] || '';
+          }
+
+          const foundId = Object.keys(state.clients).find(
+            id => (state.clients[id].qrId || '').toUpperCase() === cleanQrId
           );
-          if (foundPhone) {
+
+          scanLock = true;
+          if (foundId) {
             stopCameraScanner();
-            selectedAdminClientPhone = foundPhone;
-            adminAddStampToSelected();
+            selectAdminClient(foundId);
+            if (mode === 'STAR') {
+              adminAddStarStampToSelected();
+            } else {
+              adminAddStampToSelected();
+            }
           } else {
-            alert(`Código leído (${decodedText}), pero no coincide con ningún cliente registrado.`);
+            alert(`Código leído (${decodedText}), pero no coincide con ninguna clienta registrada.`);
+            setTimeout(() => { scanLock = false; }, 1500);
           }
         },
         () => {}
@@ -1048,49 +3212,82 @@
 
     function stopCameraScanner() {
       const box = document.getElementById('qrReaderBox');
-      box.classList.add('hidden');
+      if (box) box.classList.add('hidden');
       if (html5QrScanner) {
-        html5QrScanner.stop().then(() => html5QrScanner.clear()).catch(() => {});
+        const s = html5QrScanner;
         html5QrScanner = null;
+        s.stop().then(() => s.clear()).catch(() => {});
       }
     }
 
-    // --- UTILIDADES DEL CLIENTE ---
     function copyBankClabe() {
-      navigator.clipboard.writeText(db.settings.clabe);
-      showToast('✅ Cuenta CLABE copiada al portapapeles.');
+      const clabe = state.settings.clabe;
+      if (!clabe) { showToast('Aún no hay cuenta registrada. Pídela por WhatsApp 💬'); return; }
+      const done = () => showToast('✅ Cuenta CLABE copiada al portapapeles.');
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(clabe.replace(/\s/g, '')).then(done).catch(() => showToast('Mantén presionada la cuenta para copiarla.'));
+      } else {
+        showToast('Mantén presionada la cuenta para copiarla.');
+      }
     }
 
     function openWhatsAppDirect() {
-      const c = db.clients[currentSession.phone];
+      const c = state.me;
       if (!c) return;
+      const targetWa = state.settings.whatsapp || OFFICIAL_WHATSAPP;
       const pending = Math.max(0, (c.totalPrice || 0) - (c.advancePrice || 0));
+      const extra = c.awaitingDeposit
+        ? `Te envío el comprobante de mi anticipo ($${c.requiredAdvance || 0}) para iniciar "${c.orderTitle}".`
+        : `Te escribo por mi pedido "${c.orderTitle}" (Saldo por liquidar: $${pending}).`;
       const text = encodeURIComponent(
-        `¡Hola Gumi Gumiland! 🧸🌸 Soy ${c.name} (ID: ${c.qrId}). Te escribo desde la app Gumi Club por mi pedido "${c.orderTitle}" (Saldo por liquidar: $${pending}).`
+        `¡Hola Gumi Gumiland! 🧸🌸 Soy ${c.name} (ID: ${c.qrId}). ${extra}`
       );
-      window.open(`https://wa.me/52${db.settings.whatsapp}?text=${text}`, '_blank');
+      window.open(`https://wa.me/52${targetWa}?text=${text}`, '_blank');
+    }
+
+    let deferredInstallPrompt = null;
+    const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+    });
+
+    window.addEventListener('appinstalled', () => {
+      deferredInstallPrompt = null;
+      hideInstallButtons();
+      showToast('🧸 ¡Gumi Club quedó instalada en tu celular!');
+    });
+
+    function hideInstallButtons() {
+      document.querySelectorAll('[data-install-btn]').forEach(b => b.classList.add('hidden'));
     }
 
     function showInstallHelp() {
+      if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        deferredInstallPrompt.userChoice.finally(() => { deferredInstallPrompt = null; });
+        return;
+      }
       document.getElementById('installModal').classList.remove('hidden');
     }
 
-    function showToast(msg) {
-      const toast = document.getElementById('pushToast');
-      document.getElementById('pushToastText').innerText = msg;
-      toast.classList.remove('hidden');
-      setTimeout(() => toast.classList.add('hidden'), 5000);
+    if (isStandalone) hideInstallButtons();
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('sw.js').catch(() => {});
+      });
     }
 
-    function hideToast() {
-      document.getElementById('pushToast').classList.add('hidden');
-    }
-
-    // Inicializar aplicación
-    if (!localStorage.getItem('gumiclub_prod_db')) {
-      localStorage.setItem('gumiclub_prod_db', JSON.stringify(db));
-    }
-    refreshActiveViews();
+    document.addEventListener('DOMContentLoaded', () => {
+      ['adminOrderTitleInput', 'adminOrderDateInput', 'adminOrderDateISO', 'adminOrderStepInput', 'adminTotalInput', 'adminRequiredAdvanceInput', 'adminAdvanceInput']
+        .forEach(id => { const el = document.getElementById(id); if (el) { el.addEventListener('input', () => { adminOrderDirty = true; }); el.addEventListener('change', () => { adminOrderDirty = true; }); } });
+      ['adminGlobalClabe', 'adminGlobalWhatsapp', 'adminGlobalBank']
+        .forEach(id => { const el = document.getElementById(id); if (el) el.addEventListener('input', () => { adminSettingsDirty = true; }); });
+    });
   </script>
+  <script src="notifications.js?v=3.5"></script>
+  <script src="cotizaciones.js?v=3.5"></script>
 </body>
 </html>

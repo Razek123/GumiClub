@@ -1,0 +1,6 @@
+node_modules/
+*service-account*.json
+*firebase-adminsdk*.json
+.dev.vars
+.wrangler/
+*.log
