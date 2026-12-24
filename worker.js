@@ -11,7 +11,7 @@
 //  NUNCA subas el JSON de la cuenta de servicio a GitHub.
 // =====================================================================
 
-const DEFAULT_ORIGIN = 'https://razek123.github.io';
+const DEFAULT_ORIGIN = 'https://razek123.github.io,https://gumi-club.netlify.app';
 const DEFAULT_APP_URL = 'https://razek123.github.io/GumiClub/';
 
 // El plan gratuito permite 50 peticiones salientes por ejecución. Se reservan

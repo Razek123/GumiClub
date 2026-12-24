@@ -1731,8 +1731,6 @@
         email: user.email || '',
         qrId,
         stamps: 1,
-        isStar: false,
-        starStamps: 0,
         orderTitle: 'Próximo Amigurumi Gumi Gumiland',
         orderDate: 'En espera de pedido',
         orderStep: 0,
@@ -2790,17 +2788,20 @@
       try {
         // Queda una marca de baja sin datos personales. Si se borrara el documento
         // completo, la app le crearía otra tarjeta la próxima vez que entrara.
-        const batch = fdb.batch();
-        batch.set(ref, { uid: c.id, deleted: true, deletedAt: TS(), createdAt: c.createdAt || TS() });
-        batch.delete(fdb.collection('adminNotes').doc(c.id));
-        await batch.commit();
-        for (const sub of ['photos', 'history', 'fcmTokens']) {
-          const docs = (await ref.collection(sub).get()).docs;
-          for (let i = 0; i < docs.length; i += 400) {
-            const clean = fdb.batch();
-            docs.slice(i, i + 400).forEach(d => clean.delete(d.ref));
-            await clean.commit();
+        await ref.set({ uid: c.id, deleted: true, deletedAt: TS(), createdAt: c.createdAt || TS() });
+        try {
+          await fdb.collection('adminNotes').doc(c.id).delete();
+          for (const sub of ['photos', 'history', 'fcmTokens']) {
+            const docs = (await ref.collection(sub).get()).docs;
+            for (let i = 0; i < docs.length; i += 400) {
+              const clean = fdb.batch();
+              docs.slice(i, i + 400).forEach(d => clean.delete(d.ref));
+              await clean.commit();
+            }
           }
+        } catch (e) {
+          alert(`${c.name} ya no puede entrar, pero no se pudieron borrar sus fotos e historial. Publica las reglas nuevas (firestore.rules v3.5) en Firebase.`);
+          return;
         }
         showToast(`🗑️ ${c.name} fue eliminada del club.`);
       } catch (e) { alert(dbErrorMsg(e)); }

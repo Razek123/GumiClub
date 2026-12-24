@@ -31,7 +31,7 @@ Con esto ya funciona todo, menos las alertas con la pantalla bloqueada.
 |---|---|---|
 | `FIREBASE_SERVICE_ACCOUNT` | Secret | Todo el contenido del `.json` |
 | `FIREBASE_WEB_API_KEY` | Secret | La `apiKey` de `config.js` |
-| `ALLOWED_ORIGIN` | Text (opcional) | Por defecto `https://razek123.github.io`. Para varios, sepáralos con coma |
+| `ALLOWED_ORIGIN` | Text (opcional) | Por defecto GitHub Pages y `https://gumi-club.netlify.app`. Para varios, sepáralos con coma |
 | `APP_URL` | Text (opcional) | Por defecto `https://razek123.github.io/GumiClub/` |
 
 **D. Conectar.** En `config.js` cambia los dos valores que dicen `PEGA...`: `GUMI_VAPID_KEY` (paso A) y `GUMI_PUSH_ENDPOINT` (la dirección `https://gumi-push....workers.dev`). Estos dos sí son públicos.
@@ -58,7 +58,7 @@ Con esto ya funciona todo, menos las alertas con la pantalla bloqueada.
 
 ## Bueno saber
 
-- **La dirección cambia.** Quien tenga instalada la app de Netlify debe abrir el enlace nuevo, iniciar sesión e instalarla otra vez. Sus sellos y pedidos son los mismos.
+- **Clientas que ya instalaron la app de Netlify:** conservan cuenta, sellos y pedidos. Si subes esta misma versión a Netlify (Deploys → arrastra la carpeta), su app se actualiza sola, sin reinstalar. Las clientas nuevas usan el enlace de GitHub.
 - **Imprimir / PDF muestra tus costos y tu ganancia.** Es tu hoja interna. Para la clienta usa el botón de WhatsApp, que solo manda total, anticipo y nota.
 - **Eliminar a una clienta es definitivo.** Para readmitirla, borra su documento en Firestore → `clients` y podrá entrar con una tarjeta nueva.
 - **Volver a la versión anterior:** en GitHub, abre el pull request y toca **Revert**.
