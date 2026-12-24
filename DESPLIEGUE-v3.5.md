@@ -56,6 +56,12 @@ Con esto ya funciona todo, menos las alertas con la pantalla bloqueada.
 - [ ] Guardar, abrir, duplicar y Mandar a Pedido con la cuenta de prueba.
 - [ ] Enviar un aviso a "Solo Estrella VIP".
 
+## Actualizaciones automáticas
+
+La app revisa si hay versión nueva al abrirla, al volver a ella y cada 5 minutos. Se recarga sola cuando nadie está escribiendo ni tiene algo abierto; si no, muestra el botón "Nueva versión · Actualizar". Basta con publicar en `main`.
+
+Para que el sitio de Netlify también se actualice solo, conéctalo una vez a este repositorio: Netlify → tu sitio → configuración de **Build & deploy** → **Link repository** → `GumiClub`, rama `main`, sin comando de build y con la carpeta de publicación en la raíz.
+
 ## Bueno saber
 
 - **Clientas que ya instalaron la app de Netlify:** conservan cuenta, sellos y pedidos. Si subes esta misma versión a Netlify (Deploys → arrastra la carpeta), su app se actualiza sola, sin reinstalar. Las clientas nuevas usan el enlace de GitHub.
