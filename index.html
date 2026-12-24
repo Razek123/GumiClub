@@ -9,12 +9,12 @@
   <meta name="application-name" content="Gumi Club" />
   <meta name="description" content="Gumi Club: tarjeta de sellos y seguimiento de pedidos de Gumi Gumiland" />
   <meta name="format-detection" content="telephone=no" />
-  <link rel="manifest" href="manifest.json?v=3.1" />
+  <link rel="manifest" href="manifest.json?v=3.5" />
   <!-- Íconos de Pestaña de Navegador y Pantalla de Inicio del Celular (iOS / Android) -->
-  <link rel="icon" type="image/jpeg" href="icons/icon-192.jpg?v=3.1" />
-  <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=3.1" />
-  <link rel="apple-touch-icon" href="icons/icon-192.jpg?v=3.1" />
-  <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png?v=3.1" />
+  <link rel="icon" type="image/jpeg" href="icons/icon-192.jpg?v=3.5" />
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=3.5" />
+  <link rel="apple-touch-icon" href="icons/icon-192.jpg?v=3.5" />
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png?v=3.5" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="Gumi Club" />
   <title>Gumi Club — Gumi Gumiland (@gumigumiland_n.n)</title>
@@ -27,7 +27,8 @@
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
-  <script src="config.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js"></script>
+  <script src="config.js?v=3.5"></script>
 
   <script>
     tailwind.config = {
@@ -105,15 +106,15 @@
   <div id="bootLoader" class="fixed inset-0 z-[60] bg-vanilla flex flex-col items-center justify-center gap-4 px-4">
     <img 
       src="icons/icon-192.jpg" 
-      onerror="if(!this.dataset.t){this.dataset.t='1';this.src='icons/logo.jpg';}else if(this.dataset.t==='1'){this.dataset.t='2';this.src='icons/apple-touch-icon.jpg';}else if(this.dataset.t==='2'){this.dataset.t='3';this.src='icons/apple-touch-icon.png';}else{this.style.display='none';}" 
+      onerror="if(!this.dataset.t){this.dataset.t='1';this.src='icons/logo.jpg';}else if(this.dataset.t==='1'){this.dataset.t='2';this.src='icons/apple-touch-icon.png';}else if(this.dataset.t==='2'){this.dataset.t='3';this.src='icons/apple-touch-icon.png';}else{this.style.display='none';}" 
       alt="Gumi Club" 
       class="w-44 h-44 rounded-[40px] gumi-shadow float-anim object-cover" 
     />
-    <p class="text-xs font-extrabold text-mocha uppercase tracking-widest">Cargando Gumi Club v3.0…</p>
+    <p class="text-xs font-extrabold text-mocha uppercase tracking-widest">Cargando Gumi Club v3.5…</p>
     <div class="mt-2 flex flex-col items-center gap-1.5 opacity-85">
       <img 
         src="icons/arkaden.jpg" 
-        onerror="if(!this.dataset.tried){this.dataset.tried='1';this.src='icons/arkaden.jpg.jpg';}else if(this.dataset.tried==='1'){this.dataset.tried='2';this.src='icons/arkane.jpg';}else{this.style.display='none';}" 
+        onerror="this.style.display='none';" 
         alt="Arkaden" 
         class="h-10 w-auto rounded-xl border border-orange-100 shadow-sm object-contain" 
       />
@@ -135,7 +136,7 @@
     <div class="w-11 h-11 rounded-2xl bg-peachCream flex items-center justify-center text-2xl shrink-0 overflow-hidden">
       <img 
         src="icons/icon-192.jpg" 
-        onerror="if(!this.dataset.t){this.dataset.t='1';this.src='icons/logo.jpg';}else if(this.dataset.t==='1'){this.dataset.t='2';this.src='icons/apple-touch-icon.jpg';}else{this.style.display='none';}" 
+        onerror="if(!this.dataset.t){this.dataset.t='1';this.src='icons/logo.jpg';}else if(this.dataset.t==='1'){this.dataset.t='2';this.src='icons/apple-touch-icon.png';}else{this.style.display='none';}" 
         class="w-full h-full object-cover" 
         alt="Gumi Club" 
       />
@@ -162,7 +163,7 @@
         <img 
           id="customBrandLogoAuth" 
           src="icons/icon-192.jpg" 
-          onerror="if(!this.dataset.t){this.dataset.t='1';this.src='icons/logo.jpg';}else if(this.dataset.t==='1'){this.dataset.t='2';this.src='icons/apple-touch-icon.jpg';}else if(this.dataset.t==='2'){this.dataset.t='3';this.src='icons/apple-touch-icon.png';}else{this.classList.add('hidden'); document.getElementById('defaultBearLogoAuth').classList.remove('hidden');}" 
+          onerror="if(!this.dataset.t){this.dataset.t='1';this.src='icons/logo.jpg';}else if(this.dataset.t==='1'){this.dataset.t='2';this.src='icons/apple-touch-icon.png';}else if(this.dataset.t==='2'){this.dataset.t='3';this.src='icons/apple-touch-icon.png';}else{this.classList.add('hidden'); document.getElementById('defaultBearLogoAuth').classList.remove('hidden');}" 
           class="w-full h-full object-cover" 
           alt="Logo Gumi Club" 
         />
@@ -280,12 +281,12 @@
     <!-- Cintillo / Insignia Sutil "Powered by Arkaden" en Bienvenida -->
     <button 
       type="button"
-      onclick="openArkaneModal()" 
+      onclick="openArkadenModal()" 
       class="mt-5 group inline-flex items-center gap-2.5 px-4 py-1.5 rounded-2xl bg-white/85 hover:bg-white border border-orange-100 gumi-shadow transition"
     >
       <img 
         src="icons/arkaden.jpg" 
-        onerror="if(!this.dataset.tried){this.dataset.tried='1';this.src='icons/arkaden.jpg.jpg';}else if(this.dataset.tried==='1'){this.dataset.tried='2';this.src='icons/arkane.jpg';}else{this.style.display='none';}" 
+        onerror="this.style.display='none';" 
         alt="Arkaden" 
         class="h-6 w-auto rounded-lg object-contain opacity-90 group-hover:opacity-100 transition" 
       />
@@ -309,7 +310,7 @@
             <img 
               id="customBrandLogoHeader" 
               src="icons/icon-192.jpg" 
-              onerror="if(!this.dataset.t){this.dataset.t='1';this.src='icons/logo.jpg';}else if(this.dataset.t==='1'){this.dataset.t='2';this.src='icons/apple-touch-icon.jpg';}else if(this.dataset.t==='2'){this.dataset.t='3';this.src='icons/apple-touch-icon.png';}else{this.classList.add('hidden'); document.getElementById('defaultBearHeader').classList.remove('hidden');}" 
+              onerror="if(!this.dataset.t){this.dataset.t='1';this.src='icons/logo.jpg';}else if(this.dataset.t==='1'){this.dataset.t='2';this.src='icons/apple-touch-icon.png';}else if(this.dataset.t==='2'){this.dataset.t='3';this.src='icons/apple-touch-icon.png';}else{this.classList.add('hidden'); document.getElementById('defaultBearHeader').classList.remove('hidden');}" 
               class="w-full h-full object-cover" 
               alt="Gumi Club" 
             />
@@ -324,10 +325,14 @@
           </div>
         </div>
 
-        <div class="flex items-center gap-1.5">
+        <div class="flex items-center gap-1.5 shrink-0 whitespace-nowrap">
           <a href="https://www.instagram.com/gumigumiland_n.n/" target="_blank" class="px-2.5 py-1.5 rounded-xl bg-peachCream text-blushPink text-xs font-extrabold">
             📸 IG
           </a>
+          <button onclick="openNotifications()" class="relative px-2.5 py-1.5 rounded-xl bg-peachCream text-xs border border-pink-200" aria-label="Avisos">
+            🔔
+            <span id="clientNotifBadge" class="hidden absolute -top-1.5 -right-1.5 bg-blushPink text-white text-[10px] font-extrabold px-1.5 rounded-full shadow">0</span>
+          </button>
           <button onclick="logout()" class="px-2.5 py-1.5 rounded-xl bg-orange-50 text-mocha text-xs font-bold border border-orange-200">
             Salir
           </button>
@@ -598,7 +603,7 @@
           <div class="w-20 h-20 rounded-2xl bg-peachCream mx-auto flex items-center justify-center text-3xl mb-2 overflow-hidden gumi-shadow border-2 border-white">
             <img 
               src="icons/icon-192.jpg" 
-              onerror="if(!this.dataset.t){this.dataset.t='1';this.src='icons/logo.jpg';}else if(this.dataset.t==='1'){this.dataset.t='2';this.src='icons/apple-touch-icon.jpg';}else{this.style.display='none';}" 
+              onerror="if(!this.dataset.t){this.dataset.t='1';this.src='icons/logo.jpg';}else if(this.dataset.t==='1'){this.dataset.t='2';this.src='icons/apple-touch-icon.png';}else{this.style.display='none';}" 
               class="w-full h-full object-cover" 
               alt="Gumi Club" 
             />
@@ -620,10 +625,10 @@
             <span>📸 Etiquétanos en Instagram @gumigumiland_n.n</span>
           </a>
 
-          <div onclick="openArkaneModal()" class="cursor-pointer mt-4 pt-3 border-t border-orange-100/80 flex items-center justify-center gap-2 opacity-80 hover:opacity-100 transition">
+          <div onclick="openArkadenModal()" class="cursor-pointer mt-4 pt-3 border-t border-orange-100/80 flex items-center justify-center gap-2 opacity-80 hover:opacity-100 transition">
             <img 
               src="icons/arkaden.jpg" 
-              onerror="if(!this.dataset.tried){this.dataset.tried='1';this.src='icons/arkaden.jpg.jpg';}else if(this.dataset.tried==='1'){this.dataset.tried='2';this.src='icons/arkane.jpg';}else{this.style.display='none';}" 
+              onerror="this.style.display='none';" 
               alt="Arkaden" 
               class="h-5 w-auto rounded object-contain" 
             />
@@ -646,12 +651,12 @@
     <footer class="max-w-md w-full mx-auto px-4 pt-6 pb-2 text-center">
       <button 
         type="button"
-        onclick="openArkaneModal()" 
+        onclick="openArkadenModal()" 
         class="w-full py-2.5 px-4 rounded-2xl stitch-border bg-white/80 hover:bg-white border border-orange-200/80 gumi-shadow flex items-center justify-center gap-2.5 transition group"
       >
         <img 
           src="icons/arkaden.jpg" 
-          onerror="if(!this.dataset.tried){this.dataset.tried='1';this.src='icons/arkaden.jpg.jpg';}else if(this.dataset.tried==='1'){this.dataset.tried='2';this.src='icons/arkane.jpg';}else{this.style.display='none';}" 
+          onerror="this.style.display='none';" 
           alt="Arkaden" 
           class="h-7 w-auto rounded-lg object-contain shadow-sm" 
         />
@@ -675,7 +680,7 @@
             <img 
               id="customBrandLogoAdminHeader"
               src="icons/icon-192.jpg" 
-              onerror="if(!this.dataset.t){this.dataset.t='1';this.src='icons/logo.jpg';}else if(this.dataset.t==='1'){this.dataset.t='2';this.src='icons/apple-touch-icon.jpg';}else{this.style.display='none';}" 
+              onerror="if(!this.dataset.t){this.dataset.t='1';this.src='icons/logo.jpg';}else if(this.dataset.t==='1'){this.dataset.t='2';this.src='icons/apple-touch-icon.png';}else{this.style.display='none';}" 
               class="w-full h-full object-cover" 
               alt="Gumi Club Admin" 
             />
@@ -685,9 +690,13 @@
             <p class="text-[11px] text-mocha font-bold">Clienta activa: <span id="adminHeaderActiveClient" class="text-blushPink font-extrabold">—</span></p>
           </div>
         </div>
-        <div class="flex items-center gap-1.5">
+        <div class="flex items-center gap-1.5 shrink-0 whitespace-nowrap">
           <button onclick="toggleCameraScanner()" class="px-3 py-1.5 rounded-xl bg-blushPink text-white text-xs font-extrabold shadow-sm flex items-center gap-1">
             <span>📷 QR</span>
+          </button>
+          <button onclick="openNotifications()" class="relative px-2.5 py-1.5 rounded-xl bg-peachCream text-xs border border-pink-200" aria-label="Avisos">
+            🔔
+            <span id="adminNotifBadge" class="hidden absolute -top-1.5 -right-1.5 bg-blushPink text-white text-[10px] font-extrabold px-1.5 rounded-full shadow">0</span>
           </button>
           <button onclick="logout()" class="px-2.5 py-1.5 rounded-xl bg-orange-50 text-mocha border border-orange-200 text-xs font-extrabold">
             Salir
@@ -696,7 +705,7 @@
       </div>
 
       <nav class="mt-2.5 pt-2 border-t border-orange-100">
-        <div class="max-w-xl mx-auto grid grid-cols-4 gap-1">
+        <div class="max-w-xl mx-auto grid grid-cols-5 gap-1">
           <button onclick="switchAdminTab('catalog')" id="adminNavBtn-catalog" class="flex flex-col items-center py-1.5 rounded-2xl text-blushPink bg-peachCream font-extrabold text-[11px] transition">
             <span class="text-lg">👥</span>
             <span>Catálogo y QR</span>
@@ -705,6 +714,10 @@
             <span class="text-lg">📩</span>
             <span>Bandeja VIP</span>
             <span id="adminInboxBadgeCount" class="hidden absolute top-1 right-3 bg-blushPink text-white text-[10px] font-extrabold px-1.5 py-0.2 rounded-full shadow">0</span>
+          </button>
+          <button onclick="switchAdminTab('quotes')" id="adminNavBtn-quotes" class="flex flex-col items-center py-1.5 rounded-2xl text-mocha font-bold text-[11px] transition">
+            <span class="text-lg">🧮</span>
+            <span>Cotizar</span>
           </button>
           <button onclick="switchAdminTab('order')" id="adminNavBtn-order" class="flex flex-col items-center py-1.5 rounded-2xl text-mocha font-bold text-[11px] transition">
             <span class="text-lg">🧶</span>
@@ -874,6 +887,11 @@
         </section>
       </div>
 
+      <!-- PESTAÑA ADMIN: COTIZACIONES (la dibuja cotizaciones.js) -->
+      <div id="adminTab-quotes" class="hidden space-y-4">
+        <div id="gumiQuotesRoot"></div>
+      </div>
+
       <!-- PESTAÑA ADMIN 3: PEDIDO, PRESUPUESTO, ANTICIPO Y FOTOS -->
       <div id="adminTab-order" class="hidden space-y-4">
         <section class="bg-white rounded-3xl p-5 border border-orange-200 gumi-shadow space-y-4">
@@ -1025,12 +1043,12 @@
     <footer class="max-w-xl w-full mx-auto px-4 pt-6 pb-2 text-center">
       <button 
         type="button"
-        onclick="openArkaneModal()" 
+        onclick="openArkadenModal()" 
         class="w-full py-2.5 px-4 rounded-2xl stitch-border bg-white/80 hover:bg-white border border-orange-200/80 gumi-shadow flex items-center justify-center gap-2.5 transition group"
       >
         <img 
           src="icons/arkaden.jpg" 
-          onerror="if(!this.dataset.tried){this.dataset.tried='1';this.src='icons/arkaden.jpg.jpg';}else if(this.dataset.tried==='1'){this.dataset.tried='2';this.src='icons/arkane.jpg';}else{this.style.display='none';}" 
+          onerror="this.style.display='none';" 
           alt="Arkaden" 
           class="h-7 w-auto rounded-lg object-contain shadow-sm" 
         />
@@ -1098,7 +1116,7 @@
       <div class="mb-3 flex items-center justify-center gap-1.5 opacity-80">
         <img 
           src="icons/arkaden.jpg" 
-          onerror="if(!this.dataset.tried){this.dataset.tried='1';this.src='icons/arkaden.jpg.jpg';}else if(this.dataset.tried==='1'){this.dataset.tried='2';this.src='icons/arkane.jpg';}else{this.style.display='none';}" 
+          onerror="this.style.display='none';" 
           alt="Arkaden" 
           class="h-4 w-auto rounded object-contain" 
         />
@@ -1112,26 +1130,26 @@
   </div>
 
   <!-- MODAL "SELLO DE AUTOR" ARKADEN -->
-  <div id="arkaneAuthorModal" onclick="closeArkaneModal()" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+  <div id="arkadenAuthorModal" onclick="closeArkadenModal()" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
     <div onclick="event.stopPropagation()" class="bg-white rounded-[32px] max-w-sm w-full p-5 text-center gumi-shadow pop-in border-2 border-orange-100 space-y-3">
       <div class="flex items-center justify-between">
         <span class="text-[10px] font-extrabold uppercase px-3 py-1 rounded-full bg-peachCream text-blushPink">
           ✨ Sello de Autor • Original Product
         </span>
-        <button onclick="closeArkaneModal()" class="text-mocha font-extrabold px-2">✕</button>
+        <button onclick="closeArkadenModal()" class="text-mocha font-extrabold px-2">✕</button>
       </div>
 
       <div class="bg-vanilla p-2 rounded-2xl border border-orange-100 overflow-hidden gumi-shadow">
         <img 
           src="icons/arkaden.jpg" 
-          onerror="if(!this.dataset.tried){this.dataset.tried='1';this.src='icons/arkaden.jpg.jpg';}else if(this.dataset.tried==='1'){this.dataset.tried='2';this.src='icons/arkane.jpg';}" 
+          onerror="this.style.display='none';" 
           alt="Arkaden by Gumi Club" 
           class="w-full h-auto rounded-xl object-contain mx-auto" 
         />
       </div>
 
       <div>
-        <h4 class="font-extrabold text-base text-espresso">Gumi Club v3.0</h4>
+        <h4 class="font-extrabold text-base text-espresso">Gumi Club v3.5</h4>
         <p class="text-xs font-bold text-mocha mt-0.5">
           Creado y diseñado por <strong class="text-blushPink">Arkaden</strong> para <strong class="text-espresso">Gumi Gumiland</strong> 🧸🧶
         </p>
@@ -1146,7 +1164,7 @@
         <span>📸 Síguenos en @arkaden.studio</span>
       </a>
 
-      <button onclick="closeArkaneModal()" class="w-full py-2.5 rounded-2xl bg-espresso text-white font-extrabold text-xs uppercase">
+      <button onclick="closeArkadenModal()" class="w-full py-2.5 rounded-2xl bg-espresso text-white font-extrabold text-xs uppercase">
         Cerrar
       </button>
     </div>
@@ -1180,7 +1198,7 @@
 
 
   <!-- =================================================================== -->
-  <!-- MOTOR DE DATOS Y SESIÓN PERMANENTE (v3.0)                           -->
+  <!-- MOTOR DE DATOS Y SESIÓN PERMANENTE (v3.5)                           -->
   <!-- =================================================================== -->
   <script>
     const OFFICIAL_WHATSAPP = '5568101019';
@@ -1194,7 +1212,10 @@
       '¡Tu Gumi está listo para entrega! 🎁'
     ];
 
-    const DEFAULT_SETTINGS = { clabe: '012 180 01548963214 7', bankName: 'BBVA / Nu México', whatsapp: OFFICIAL_WHATSAPP, brandLogo: '' };
+    const DEFAULT_SETTINGS = { clabe: '', bankName: '', whatsapp: OFFICIAL_WHATSAPP, brandLogo: '' };
+
+    // CLABE de muestra de versiones anteriores: no es una cuenta real, nunca se muestra
+    const SAMPLE_CLABE = '012180015489632147';
 
     const FIREBASE_READY = !!(
       window.firebase && window.GUMI_FIREBASE && window.GUMI_FIREBASE.apiKey &&
@@ -1219,8 +1240,10 @@
       selHistory: [],
       catalogFilter: 'ALL',
       adminTab: 'catalog',
-      vipDraftPhoto: ''
+      vipDraftPhoto: '',
+      adminNotes: null
     };
+    window.state = state;
 
     let unsubs = [];
     let selHistUnsub = null;
@@ -1233,13 +1256,33 @@
     let authResolved = false;
     let adminOrderDirty = false;
     let adminSettingsDirty = false;
+    const movingNotes = new Set();
 
-    function openArkaneModal() {
-      document.getElementById('arkaneAuthorModal').classList.remove('hidden');
+    // Conecta notifications.js y cotizaciones.js con la sesión actual. Se llama al
+    // cambiar la sesión y al terminar de cargar cada módulo (lo que ocurra al último).
+    function startModules() {
+      if (!authResolved) return;
+      if (window.GumiNotif) window.GumiNotif.onAuthReady(state.user, state.isAdmin);
+      if (window.GumiQuotes) {
+        if (state.user && state.isAdmin) window.GumiQuotes.init();
+        else window.GumiQuotes.reset();
+      }
     }
 
-    function closeArkaneModal() {
-      document.getElementById('arkaneAuthorModal').classList.add('hidden');
+    function openNotifications() {
+      if (window.GumiNotif) window.GumiNotif.openModal();
+    }
+
+    function notifyClient(clientId, title, body, tab) {
+      if (window.GumiNotif) window.GumiNotif.pushToClient(clientId, title, body, tab);
+    }
+
+    function openArkadenModal() {
+      document.getElementById('arkadenAuthorModal').classList.remove('hidden');
+    }
+
+    function closeArkadenModal() {
+      document.getElementById('arkadenAuthorModal').classList.add('hidden');
     }
 
     function getCachedRole(uid) {
@@ -1297,6 +1340,7 @@
         status: data.status || 'activo',
         customStatusTag: data.customStatusTag || '',
         adminNote: data.adminNote || '',
+        publicNote: data.adminNote || '',
         isStar: Boolean(data.isStar),
         starStamps: typeof data.starStamps === 'number' ? data.starStamps : 0,
         quoteRequests,
@@ -1404,6 +1448,8 @@
       firebase.initializeApp(window.GUMI_FIREBASE);
       fbAuth = firebase.auth();
       fdb = firebase.firestore();
+      window.fbAuth = fbAuth;
+      window.fdb = fdb;
       fbAuth.languageCode = 'es';
       try {
         fbAuth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(() => {});
@@ -1428,6 +1474,7 @@
       state.clients = {};
       state.selectedId = null;
       state.selHistory = [];
+      state.adminNotes = null;
       adminOrderDirty = false;
       adminSettingsDirty = false;
     }
@@ -1440,6 +1487,7 @@
 
         if (!user) {
           authResolved = true;
+          startModules();
           refreshActiveViews();
           return;
         }
@@ -1464,6 +1512,7 @@
         unsubs.push(fdb.collection('settings').doc('public').onSnapshot(
           (s) => {
             state.settings = { ...DEFAULT_SETTINGS, ...(s.exists ? s.data() : {}) };
+            if (String(state.settings.clabe || '').replace(/\D/g, '') === SAMPLE_CLABE) state.settings.clabe = '';
             if (!state.settings.whatsapp) state.settings.whatsapp = OFFICIAL_WHATSAPP;
             refreshActiveViews();
           },
@@ -1472,6 +1521,15 @@
 
         if (state.isAdmin) {
           let prevPendingTotal = 0;
+          unsubs.push(fdb.collection('adminNotes').onSnapshot(
+            (s) => {
+              state.adminNotes = {};
+              s.forEach(d => { state.adminNotes[d.id] = d.data().note || ''; });
+              applyAdminNotes();
+              refreshActiveViews();
+            },
+            () => {}
+          ));
           unsubs.push(fdb.collection('clients').orderBy('createdAt', 'desc').onSnapshot(
             (snap) => {
               state.clients = {};
@@ -1487,6 +1545,7 @@
                 showToast('⭐ ¡Llegó una nueva Solicitud de Pedido a tu Bandeja VIP!');
               }
               prevPendingTotal = newPendingTotal;
+              applyAdminNotes();
 
               if (!state.selectedId || !state.clients[state.selectedId]) {
                 const first = Object.keys(state.clients)[0] || null;
@@ -1533,6 +1592,7 @@
         }
 
         authResolved = true;
+        startModules();
         refreshActiveViews();
       });
     } else {
@@ -1542,6 +1602,29 @@
       });
     }
 
+    // Las notas viven en adminNotes/{id}, que la clienta no puede leer. Las que la
+    // v3.0 guardó dentro de la tarjeta se mueven solas la primera vez.
+    function applyAdminNotes() {
+      if (!state.adminNotes) return;
+      Object.values(state.clients).forEach((c) => {
+        const own = state.adminNotes[c.id] || '';
+        const old = c.publicNote;
+        c.adminNote = old && old !== own ? [own, old].filter(Boolean).join('\n') : own;
+        if (old && !movingNotes.has(c.id)) {
+          movingNotes.add(c.id);
+          // Si falla no se reintenta hasta volver a abrir la app
+          writeAdminNote(c, c.adminNote).then(() => movingNotes.delete(c.id)).catch(() => {});
+        }
+      });
+    }
+
+    function writeAdminNote(c, note) {
+      const batch = fdb.batch();
+      batch.set(fdb.collection('adminNotes').doc(c.id), { note, updatedAt: TS() });
+      if (c.publicNote) batch.update(fdb.collection('clients').doc(c.id), { adminNote: firebase.firestore.FieldValue.delete() });
+      return batch.commit();
+    }
+
     function notifyIfNewEvent(uid, ev) {
       if (!ev || !ev.at) return;
       const key = 'gumi_seen_' + uid;
@@ -1549,6 +1632,7 @@
       try { seen = Number(localStorage.getItem(key) || 0); } catch (e) {}
       if (ev.at > seen) {
         showToast(ev.msg || '🧸 ¡Gumi Gumiland actualizó tu tarjeta o pedido!');
+        if (ev.by !== 'cliente' && window.GumiNotif) window.GumiNotif.ping();
         try { localStorage.setItem(key, String(ev.at)); } catch (e) {}
       }
     }
@@ -1647,6 +1731,8 @@
         email: user.email || '',
         qrId,
         stamps: 1,
+        isStar: false,
+        starStamps: 0,
         orderTitle: 'Próximo Amigurumi Gumi Gumiland',
         orderDate: 'En espera de pedido',
         orderStep: 0,
@@ -1657,6 +1743,7 @@
       });
       batch.set(ref.collection('history').doc(), { msg: 'Tarjeta creada. Sello #1 de bienvenida', by: 'cliente', at: TS() });
       await batch.commit();
+      if (window.GumiNotif) window.GumiNotif.alertAdmins('signup', name, `${name} acaba de crear su tarjeta (${qrId}).`);
     }
 
     async function loginAdmin() {
@@ -1695,12 +1782,13 @@
       } catch (e) { alert(authErrorMsg(e)); }
     }
 
-    function logout() {
+    async function logout() {
       stopCameraScanner();
       closeAdminCameraCaptureModal();
       if (state.user && state.user.uid) {
         clearCachedRole(state.user.uid);
       }
+      if (window.GumiNotif) await window.GumiNotif.beforeLogout();
       if (fbAuth) fbAuth.signOut();
     }
 
@@ -1902,6 +1990,8 @@
             </div>
           `).join('')
         : '<p class="text-xs text-mocha">Aún no hay movimientos.</p>';
+
+      if (window.GumiNotif) window.GumiNotif.refresh();
     }
 
     function renderClientVipRequestsAndFeedback(client) {
@@ -2044,14 +2134,18 @@
         createdAt: Date.now()
       };
 
-      const updatedList = [...(c.quoteRequests || []), newReq];
+      if ((c.quoteRequests || []).length >= 10) {
+        alert('Ya tienes 10 solicitudes abiertas. Espera a que Gumi Gumiland responda alguna para enviar otra.');
+        return;
+      }
+
       const ref = fdb.collection('clients').doc(c.id);
 
       try {
         const batch = fdb.batch();
         batch.update(ref, {
-          quoteRequests: updatedList,
-          lastEvent: { msg: `⭐ Enviaste la solicitud "${amigurumiName}" a Gumi Gumiland.`, at: Date.now() }
+          quoteRequests: firebase.firestore.FieldValue.arrayUnion(newReq),
+          lastEvent: { msg: `⭐ Enviaste la solicitud "${amigurumiName}" a Gumi Gumiland.`, at: Date.now(), by: 'cliente' }
         });
         batch.set(ref.collection('history').doc(), {
           msg: `Solicitud VIP enviada: "${amigurumiName}"`,
@@ -2062,6 +2156,7 @@
         document.getElementById('vipQuoteName').value = '';
         document.getElementById('vipQuoteDesc').value = '';
         clearVipReferencePhoto();
+        if (window.GumiNotif) window.GumiNotif.alertAdmins('vip', c.name, `Solicita "${amigurumiName}"`);
         showToast('⭐ ¡Solicitud agregada! Puedes enviar otra si deseas pedir varios amigurumis.');
       } catch (e) {
         alert(dbErrorMsg(e));
@@ -2121,7 +2216,7 @@
 
     function switchAdminTab(tabName) {
       state.adminTab = tabName;
-      ['catalog', 'inbox', 'order', 'settings'].forEach(t => {
+      ['catalog', 'inbox', 'quotes', 'order', 'settings'].forEach(t => {
         const el = document.getElementById(`adminTab-${t}`);
         if (el) el.classList.toggle('hidden', t !== tabName);
         const btn = document.getElementById(`adminNavBtn-${t}`);
@@ -2132,6 +2227,7 @@
           btn.className = 'relative flex flex-col items-center py-1.5 rounded-2xl text-mocha font-bold text-[11px] transition';
         }
       });
+      if (tabName === 'quotes' && window.GumiQuotes) window.GumiQuotes.render();
     }
 
     function setAdminCatalogFilter(filter) {
@@ -2426,6 +2522,7 @@
         await batch.commit();
         state.selectedId = clientId;
         adminOrderDirty = false;
+        notifyClient(clientId, '✅ ¡Tu solicitud fue aceptada!', `${item.amigurumiName}: total $${total}, anticipo $${reqAdv}`, 'order');
         showToast(`✅ Presupuesto enviado a ${c.name}. Queda en bandeja hasta finalizar.`);
       } catch (e) {
         alert(dbErrorMsg(e));
@@ -2471,6 +2568,7 @@
           at: TS()
         });
         await batch.commit();
+        notifyClient(clientId, '🧶 Respuesta a tu solicitud', `"${item.amigurumiName}" no está disponible. Motivo: ${reason}`, 'vip');
         showToast(`❌ Solicitud rechazada y eliminada de la bandeja.`);
       } catch (e) {
         alert(dbErrorMsg(e));
@@ -2511,6 +2609,7 @@
         await batch.commit();
         state.selectedId = clientId;
         adminOrderDirty = false;
+        notifyClient(clientId, '💰 ¡Anticipo recibido!', `Ya puedes seguir en vivo tu pedido "${item.amigurumiName}".`, 'order');
         showToast(`💰 ¡Anticipo confirmado! Se desbloqueó el rastreador de ${c.name}.`);
       } catch (e) {
         alert(dbErrorMsg(e));
@@ -2545,6 +2644,7 @@
           at: TS()
         });
         await batch.commit();
+        notifyClient(clientId, '🏁 ¡Pedido finalizado!', `"${item.amigurumiName}" está listo. Gracias por confiar en Gumi Gumiland 🧸`, 'order');
         showToast(`🏁 Pedido finalizado y removido de la Bandeja VIP.`);
       } catch (e) {
         alert(dbErrorMsg(e));
@@ -2675,7 +2775,7 @@
       if (!c) return;
       const adminNote = document.getElementById('quickNoteTextarea').value.trim();
       try {
-        await fdb.collection('clients').doc(c.id).update({ adminNote });
+        await writeAdminNote(c, adminNote);
         closeQuickNoteModal();
         showToast(`📌 Nota guardada en el perfil de ${c.name}`);
       } catch (e) { alert(dbErrorMsg(e)); }
@@ -2684,21 +2784,26 @@
     async function adminDeleteSelectedUser() {
       const c = state.clients[state.selectedId];
       if (!c) { alert('Selecciona primero una clienta.'); return; }
-      const confirm1 = confirm(`⚠️ ¿Seguro que deseas eliminar a "${c.name}" (${c.qrId}) de Gumi Club?\n\nEsta acción la quitará de tu catálogo activo.`);
-      if (!confirm1) return;
+      if (!confirm(`⚠️ ¿Seguro que deseas eliminar a "${c.name}" (${c.qrId}) de Gumi Club?\n\nSe borran su tarjeta, sus fotos, su historial y tu nota, y esa cuenta ya no podrá entrar. No se puede deshacer.`)) return;
 
       const ref = fdb.collection('clients').doc(c.id);
       try {
-        await ref.delete();
-        showToast(`🗑️ Usuario ${c.name} eliminado del club.`);
-      } catch (err) {
-        try {
-          await ref.update({ deleted: true, status: 'pausado' });
-          showToast(`🗑️ Usuario ${c.name} dado de baja del catálogo.`);
-        } catch (e2) {
-          alert(dbErrorMsg(e2));
+        // Queda una marca de baja sin datos personales. Si se borrara el documento
+        // completo, la app le crearía otra tarjeta la próxima vez que entrara.
+        const batch = fdb.batch();
+        batch.set(ref, { uid: c.id, deleted: true, deletedAt: TS(), createdAt: c.createdAt || TS() });
+        batch.delete(fdb.collection('adminNotes').doc(c.id));
+        await batch.commit();
+        for (const sub of ['photos', 'history', 'fcmTokens']) {
+          const docs = (await ref.collection(sub).get()).docs;
+          for (let i = 0; i < docs.length; i += 400) {
+            const clean = fdb.batch();
+            docs.slice(i, i + 400).forEach(d => clean.delete(d.ref));
+            await clean.commit();
+          }
         }
-      }
+        showToast(`🗑️ ${c.name} fue eliminada del club.`);
+      } catch (e) { alert(dbErrorMsg(e)); }
     }
 
     async function adminToggleStarRole(isStar) {
@@ -2721,6 +2826,7 @@
           at: TS()
         });
         await batch.commit();
+        notifyClient(c.id, isStar ? '⭐ ¡Ahora eres Usuario Estrella!' : 'Tu tarjeta fue actualizada', msg, 'card');
         showToast(isStar ? `⭐ ${c.name} ahora es Usuario Estrella VIP` : `Rol actualizado para ${c.name}`);
       } catch (e) { alert(dbErrorMsg(e)); }
     }
@@ -2743,6 +2849,7 @@
           tx.set(ref.collection('history').doc(), { msg: `Sello Estrella VIP #${n}/20 aplicado (QR Estrella)`, by: 'admin', at: TS() });
           return n;
         });
+        notifyClient(c.id, '⭐ Nuevo Sello Estrella', next === 20 ? '👑 ¡Completaste 20 sellos! Desbloqueaste tu 15% de descuento.' : `Llevas ${next} de 20 sellos VIP.`, 'card');
         showToast(`⭐ Sello Estrella VIP #${next}/20 aplicado a ${c.name}`);
       } catch (e) {
         if (e && e.message === 'FULL_STAR') {
@@ -2806,7 +2913,7 @@
       const icsContent = [
         'BEGIN:VCALENDAR',
         'VERSION:2.0',
-        'PRODID:-//Gumi Gumiland//Gumi Club v3.0//ES',
+        'PRODID:-//Gumi Gumiland//Gumi Club v3.5//ES',
         'BEGIN:VEVENT',
         `UID:gumi-${c.id}-${Date.now()}@gumigumiland.com`,
         `DTSTAMP:${cleanDate}T090000Z`,
@@ -2903,6 +3010,7 @@
           tx.set(ref.collection('history').doc(), { msg: `Sello Clásico #${next}/10 aplicado`, by: 'admin', at: TS() });
           return next;
         });
+        notifyClient(c.id, '🧸 Nuevo sello en tu tarjeta', n === 10 ? '🎁 ¡Completaste tus 10 sellos! Tienes un Mini-Gumi gratis.' : `Llevas ${n} de 10 sellos.`, 'card');
         showToast(`🧸 Sello Clásico #${n}/10 aplicado a ${c.name}`);
       } catch (e) {
         if (e && e.message === 'FULL') {
@@ -2976,6 +3084,7 @@
         });
         await batch.commit();
         adminOrderDirty = false;
+        notifyClient(c.id, isAwaitingDeposit ? '📋 Tu presupuesto está listo' : '📦 Tu pedido avanzó', isAwaitingDeposit ? `${title}: total $${total}, anticipo $${reqAdv}` : `${title}: ${ORDER_STEPS[cleanStep]}`, 'order');
         showToast(isAwaitingDeposit
           ? `📋 Presupuesto y solicitud de anticipo enviados a ${c.name}`
           : `🔔 Rastreador actualizado y notificado a ${c.name}`);
@@ -3010,6 +3119,7 @@
       batch.set(ref.collection('history').doc(), { msg: 'Foto nueva del pedido subida', by: 'admin', at: TS() });
       await batch.commit();
       adminOrderDirty = false;
+      notifyClient(c.id, '📸 ¡Fotos nuevas de tu Gumi!', 'Entra a Gumi Club para verlas.', 'order');
       showToast(`📸 Foto subida con éxito al pedido de ${c.name}`);
     }
 
@@ -3176,5 +3286,7 @@
         .forEach(id => { const el = document.getElementById(id); if (el) el.addEventListener('input', () => { adminSettingsDirty = true; }); });
     });
   </script>
+  <script src="notifications.js?v=3.5"></script>
+  <script src="cotizaciones.js?v=3.5"></script>
 </body>
 </html>

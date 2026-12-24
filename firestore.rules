@@ -1,18 +1,36 @@
 rules_version = '2';
+// =====================================================================
+//  GUMI CLUB v3.5 — Reglas de Firestore
+//  Firebase Console > Firestore Database > Reglas > pegar TODO > Publicar
+// =====================================================================
 service cloud.firestore {
   match /databases/{database}/documents {
 
     function signedIn() { return request.auth != null; }
     function isOwner(uid) { return signedIn() && request.auth.uid == uid; }
+
     // La emprendedora es quien tiene un documento admins/{su UID}
     function isAdmin() {
       return signedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
     }
 
-    // Lista de administradoras: solo se crea a mano desde la consola de Firebase
+    // Token de avisos push de un celular
+    function validToken() {
+      return request.resource.data.keys().hasOnly(['token', 'ua', 'updatedAt'])
+        && request.resource.data.token is string
+        && request.resource.data.token.size() > 20
+        && request.resource.data.token.size() < 4096;
+    }
+
+    // Administradoras: el documento se crea solo a mano, desde la consola
     match /admins/{uid} {
       allow get: if isOwner(uid);
       allow list, write: if false;
+
+      match /fcmTokens/{tokenId} {
+        allow read, delete: if isOwner(uid) && isAdmin();
+        allow create, update: if isOwner(uid) && isAdmin() && validToken();
+      }
     }
 
     // CLABE, banco, WhatsApp y logo del negocio
@@ -21,47 +39,114 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
-    match /clients/{uid} {
-      allow get: if isOwner(uid) || isAdmin();
+    // Catálogo de materiales y cotizaciones: información interna del negocio
+    match /materials/{docId} {
+      allow read, write: if isAdmin();
+    }
+    match /quotes/{quoteId} {
+      allow read, write: if isAdmin();
+    }
+
+    // Notas privadas sobre cada clienta. Van aparte porque la clienta
+    // sí puede leer su propio documento en clients/{uid}.
+    match /adminNotes/{clientId} {
+      allow read, write: if isAdmin();
+    }
+
+    // Avisos generales a las socias
+    match /broadcasts/{broadcastId} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+    }
+
+    // Alertas que las clientas generan hacia la App Madre
+    match /adminAlerts/{alertId} {
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['type', 'msg', 'clientName', 'fromUid', 'read', 'at'])
+        && request.resource.data.fromUid == request.auth.uid
+        && request.resource.data.read == false
+        && request.resource.data.type in ['signup', 'vip']
+        && request.resource.data.msg is string
+        && request.resource.data.msg.size() <= 300
+        && request.resource.data.clientName is string
+        && request.resource.data.clientName.size() <= 80
+        && request.resource.data.at == request.time;
+      allow read, update, delete: if isAdmin();
+    }
+
+    match /clients/{clientId} {
+      allow get: if isOwner(clientId) || isAdmin();
       allow list: if isAdmin();
 
-      // La clienta solo puede crear SU tarjeta, empezando con el sello de bienvenida
-      allow create: if isOwner(uid)
-        && request.resource.data.keys().hasOnly(['uid','name','phone','email','qrId','stamps','orderTitle','orderDate','orderStep','totalPrice','advancePrice','lastEvent','createdAt'])
-        && request.resource.data.uid == uid
-        && request.resource.data.stamps == 1
-        && request.resource.data.orderStep == 0
-        && request.resource.data.totalPrice == 0
-        && request.resource.data.advancePrice == 0
-        && request.resource.data.createdAt == request.time
-        && request.resource.data.name is string
-        && request.resource.data.name.size() > 0
-        && request.resource.data.name.size() <= 80
-        && request.resource.data.phone is string
-        && request.resource.data.phone.size() <= 15;
+      // La clienta solo puede crear SU tarjeta, con el sello de bienvenida
+      function validNewCard() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['uid', 'name', 'phone', 'email', 'qrId', 'stamps', 'isStar', 'starStamps',
+                                 'orderTitle', 'orderDate', 'orderStep', 'totalPrice', 'advancePrice',
+                                 'lastEvent', 'createdAt'])
+          && d.uid == clientId
+          && d.stamps is number && d.stamps <= 1
+          && d.get('isStar', false) == false
+          && d.get('starStamps', 0) == 0
+          && d.orderStep == 0
+          && d.totalPrice == 0
+          && d.advancePrice == 0
+          && d.createdAt == request.time
+          && d.qrId == 'GUMI-' + clientId[0:6].upper().replace('[^A-Z0-9]', 'X')
+          && d.name is string && d.name.size() > 0 && d.name.size() <= 80
+          && d.phone is string && d.phone.size() <= 15;
+      }
 
-      // Los sellos, pedidos y precios solo los cambia la emprendedora
-      allow update: if isAdmin()
-        || (isOwner(uid)
-            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name','phone'])
-            && request.resource.data.name.size() > 0
-            && request.resource.data.name.size() <= 80);
+      // Lo único que la clienta puede cambiar en su tarjeta. Todo lo demás
+      // (sellos, estrella, precios, anticipo, estado, notas...) queda bloqueado.
+      function validOwnerUpdate() {
+        let d = request.resource.data;
+        let changed = d.diff(resource.data).affectedKeys();
+        return changed.hasOnly(['name', 'phone', 'quoteRequests', 'lastEvent'])
+          && resource.data.get('deleted', false) == false
+          && d.name is string && d.name.size() > 0 && d.name.size() <= 80
+          && d.phone is string && d.phone.size() <= 15
+          && (!changed.hasAny(['quoteRequests']) || validNewQuoteRequest());
+      }
+
+      // Una clienta Estrella puede AGREGAR una solicitud pendiente al final de
+      // la lista; no puede editar ni aprobar las que ya existen.
+      function validNewQuoteRequest() {
+        let before = resource.data.get('quoteRequests', []);
+        let after = request.resource.data.quoteRequests;
+        return resource.data.get('isStar', false) == true
+          && after is list
+          && after.size() == before.size() + 1
+          && after.size() <= 10
+          && (before.size() == 0 || after[0:before.size()] == before)
+          && after[before.size()].status == 'pending'
+          && after[before.size()].estimatedPrice == 0
+          && after[before.size()].requiredAdvance == 0
+          && after[before.size()].depositReceived == false;
+      }
+
+      allow create: if isAdmin() || (isOwner(clientId) && validNewCard());
+      allow update: if isAdmin() || (isOwner(clientId) && validOwnerUpdate());
       allow delete: if isAdmin();
 
       match /photos/{photoId} {
-        allow read: if isOwner(uid) || isAdmin();
-        allow create, delete: if isAdmin();
-        allow update: if false;
+        allow read: if isOwner(clientId) || isAdmin();
+        allow write: if isAdmin();
       }
 
-      // Registro de movimientos: se puede agregar, nunca editar ni borrar
+      // Registro de movimientos. La clienta no puede firmar como 'admin'.
       match /history/{entryId} {
-        allow read: if isOwner(uid) || isAdmin();
-        allow create: if (isAdmin() || (isOwner(uid) && request.resource.data.by == 'cliente'))
-          && request.resource.data.keys().hasOnly(['msg','by','at'])
+        allow read: if isOwner(clientId) || isAdmin();
+        allow create: if (isAdmin() || (isOwner(clientId) && request.resource.data.by in ['cliente', 'cliente ⭐']))
+          && request.resource.data.keys().hasOnly(['msg', 'by', 'at'])
           && request.resource.data.msg is string
-          && request.resource.data.msg.size() <= 300;
-        allow update, delete: if false;
+          && request.resource.data.msg.size() <= 1500;
+        allow update, delete: if isAdmin();
+      }
+
+      match /fcmTokens/{tokenId} {
+        allow read, delete: if isOwner(clientId) || isAdmin();
+        allow create, update: if (isOwner(clientId) || isAdmin()) && validToken();
       }
     }
   }
