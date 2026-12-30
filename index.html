@@ -27,7 +27,6 @@
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js"></script>
   <script src="config.js?v=3.5"></script>
 
   <script>
@@ -110,7 +109,7 @@
       alt="Gumi Club" 
       class="w-44 h-44 rounded-[40px] gumi-shadow float-anim object-cover" 
     />
-    <p class="text-xs font-extrabold text-mocha uppercase tracking-widest">Cargando Gumi Club v3.5…</p>
+    <p class="text-xs font-extrabold text-mocha uppercase tracking-widest">Cargando Gumi Club v3.6…</p>
     <div class="mt-2 flex flex-col items-center gap-1.5 opacity-85">
       <img 
         src="icons/arkaden.jpg" 
@@ -1149,7 +1148,7 @@
       </div>
 
       <div>
-        <h4 class="font-extrabold text-base text-espresso">Gumi Club v3.5</h4>
+        <h4 class="font-extrabold text-base text-espresso">Gumi Club v3.6</h4>
         <p class="text-xs font-bold text-mocha mt-0.5">
           Creado y diseñado por <strong class="text-blushPink">Arkaden</strong> para <strong class="text-espresso">Gumi Gumiland</strong> 🧸🧶
         </p>
@@ -2791,7 +2790,7 @@
         await ref.set({ uid: c.id, deleted: true, deletedAt: TS(), createdAt: c.createdAt || TS() });
         try {
           await fdb.collection('adminNotes').doc(c.id).delete();
-          for (const sub of ['photos', 'history', 'fcmTokens']) {
+          for (const sub of ['photos', 'history']) {
             const docs = (await ref.collection(sub).get()).docs;
             for (let i = 0; i < docs.length; i += 400) {
               const clean = fdb.batch();
@@ -2914,7 +2913,7 @@
       const icsContent = [
         'BEGIN:VCALENDAR',
         'VERSION:2.0',
-        'PRODID:-//Gumi Gumiland//Gumi Club v3.5//ES',
+        'PRODID:-//Gumi Gumiland//Gumi Club v3.6//ES',
         'BEGIN:VEVENT',
         `UID:gumi-${c.id}-${Date.now()}@gumigumiland.com`,
         `DTSTAMP:${cleanDate}T090000Z`,
@@ -3287,7 +3286,7 @@
         .forEach(id => { const el = document.getElementById(id); if (el) el.addEventListener('input', () => { adminSettingsDirty = true; }); });
     });
   </script>
-  <script src="notifications.js?v=3.5"></script>
+  <script src="notifications.js?v=3.6"></script>
   <script src="cotizaciones.js?v=3.5"></script>
   <script src="actualizar.js?v=3.5"></script>
 </body>

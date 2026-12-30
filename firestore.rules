@@ -1,6 +1,6 @@
 rules_version = '2';
 // =====================================================================
-//  GUMI CLUB v3.5 — Reglas de Firestore
+//  GUMI CLUB v3.6 — Reglas de Firestore
 //  Firebase Console > Firestore Database > Reglas > pegar TODO > Publicar
 // =====================================================================
 service cloud.firestore {
@@ -14,23 +14,10 @@ service cloud.firestore {
       return signedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
     }
 
-    // Token de avisos push de un celular
-    function validToken() {
-      return request.resource.data.keys().hasOnly(['token', 'ua', 'updatedAt'])
-        && request.resource.data.token is string
-        && request.resource.data.token.size() > 20
-        && request.resource.data.token.size() < 4096;
-    }
-
     // Administradoras: el documento se crea solo a mano, desde la consola
     match /admins/{uid} {
       allow get: if isOwner(uid);
       allow list, write: if false;
-
-      match /fcmTokens/{tokenId} {
-        allow read, delete: if isOwner(uid) && isAdmin();
-        allow create, update: if isOwner(uid) && isAdmin() && validToken();
-      }
     }
 
     // CLABE, banco, WhatsApp y logo del negocio
@@ -142,11 +129,6 @@ service cloud.firestore {
           && request.resource.data.msg is string
           && request.resource.data.msg.size() <= 1500;
         allow update, delete: if isAdmin();
-      }
-
-      match /fcmTokens/{tokenId} {
-        allow read, delete: if isOwner(clientId) || isAdmin();
-        allow create, update: if (isOwner(clientId) || isAdmin()) && validToken();
       }
     }
   }

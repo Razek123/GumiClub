@@ -1,12 +1,12 @@
-/* Service worker de Gumi Club v3.5
+/* Service worker de Gumi Club v3.6
    - Instalación como app y uso sin conexión.
    - Red primero: las actualizaciones de GitHub Pages se ven de inmediato.
-   - Avisos push (Firebase Cloud Messaging) con la pantalla bloqueada.
+   - Avisos con la pantalla bloqueada (servidor en push/).
    IMPORTANTE: nunca intercepta las llamadas a Firebase (datos en vivo). */
 var window = self; // config.js escribe en window, que aquí no existe
 
 const CACHE_PREFIX = 'gumiclub-';
-const VERSION = CACHE_PREFIX + 'v3.5.0';
+const VERSION = CACHE_PREFIX + 'v3.6.0';
 const SCOPE = self.registration.scope; // p. ej. https://razek123.github.io/GumiClub/
 const HOME = new URL('index.html', SCOPE).href;
 
@@ -15,7 +15,7 @@ const CORE = [
   'index.html',
   'manifest.json',
   'config.js',
-  'notifications.js?v=3.5',
+  'notifications.js?v=3.6',
   'cotizaciones.js?v=3.5',
   'actualizar.js?v=3.5',
   'icons/icon-192.jpg',
@@ -38,18 +38,15 @@ const CACHEABLE_HOSTS = [
 ];
 
 // ---------------------------------------------------------------------
-//  Toque en una notificación. Se registra ANTES de cargar Firebase para
-//  decidir nosotros qué ventana abrir: en github.io puede haber otras apps
-//  del mismo dominio y Firebase enfocaría cualquiera de ellas.
+//  Toque en una notificación. En github.io puede haber otras apps del
+//  mismo dominio: solo se enfoca una ventana de Gumi Club.
 // ---------------------------------------------------------------------
 const TABS = ['inbox', 'catalog', 'order', 'quotes', 'settings', 'card', 'vip', 'pay', 'club', 'avisos'];
 
 self.addEventListener('notificationclick', (event) => {
-  event.stopImmediatePropagation();
   event.notification.close();
 
-  const raw = event.notification.data || {};
-  const data = (raw.FCM_MSG && raw.FCM_MSG.data) || raw;
+  const data = event.notification.data || {};
   const tab = TABS.includes(data.tab) ? data.tab : 'order';
 
   event.waitUntil(
@@ -63,31 +60,56 @@ self.addEventListener('notificationclick', (event) => {
 });
 
 // ---------------------------------------------------------------------
-//  Firebase Cloud Messaging en segundo plano
+//  Avisos: el push llega vacío y el detalle se pide al servidor.
+//  iPhone y Chrome exigen mostrar siempre una notificación.
 // ---------------------------------------------------------------------
-try {
-  importScripts(
-    'https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js',
-    'https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js'
-  );
-  importScripts('config.js');
+importScripts('config.js');
 
-  if (self.GUMI_FIREBASE && !/^PEGA/i.test(self.GUMI_FIREBASE.apiKey || 'PEGA')) {
-    firebase.initializeApp(self.GUMI_FIREBASE);
-    firebase.messaging().onBackgroundMessage((payload) => {
-      // Con bloque "notification" Firebase ya la muestra: no duplicar
-      if (payload.notification) return undefined;
-      const d = payload.data || {};
-      return self.registration.showNotification(d.title || 'Gumi Club 🧸', {
-        body: d.body || 'Tienes una novedad en Gumi Gumiland',
-        icon: new URL('icons/icon-192.png', SCOPE).href,
-        data: d
-      });
-    });
-  }
-} catch (e) {
-  // Sin mensajería la app sigue funcionando (caché y avisos dentro de la app)
+const askServer = (path, body) => fetch(self.GUMI_PUSH_ENDPOINT + path, {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify(body)
+});
+
+function show(e, renotify) {
+  return self.registration.showNotification(e.title, {
+    body: e.body,
+    tag: 'gumi-' + e.id,
+    renotify,
+    lang: 'es-MX',
+    icon: new URL('icons/icon-192.png', SCOPE).href,
+    data: { tab: e.tab }
+  });
 }
+
+self.addEventListener('push', (event) => event.waitUntil((async () => {
+  let d = null;
+  try {
+    const sub = await self.registration.pushManager.getSubscription();
+    const res = await askServer('/pending', { endpoint: sub.endpoint });
+    if (res.ok) d = await res.json();
+  } catch (e) {
+    // Sin conexión con el servidor: se muestra un aviso general
+  }
+  if (d && d.events.length) {
+    for (const e of d.events) await show(e, true);
+  } else if (d && d.last) {
+    await show(d.last, false); // ya se mostró con el push anterior: no vuelve a sonar
+  } else {
+    await show({ id: 'general', title: 'Gumi Club 🧸', body: 'Tienes una novedad en Gumi Gumiland', tab: 'avisos' }, true);
+  }
+})()));
+
+// El navegador cambió la dirección de este celular
+self.addEventListener('pushsubscriptionchange', (event) => event.waitUntil((async () => {
+  const old = event.oldSubscription;
+  if (!old) return; // la app se vuelve a registrar al abrirla
+  const sub = event.newSubscription || await self.registration.pushManager.subscribe({
+    userVisibleOnly: true,
+    applicationServerKey: old.options.applicationServerKey
+  });
+  await askServer('/renew', { old: old.endpoint, subscription: sub.toJSON() });
+})()));
 
 // ---------------------------------------------------------------------
 //  Caché

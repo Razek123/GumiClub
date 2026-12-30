@@ -1,0 +1,16 @@
+{
+  // Gumi Club · servidor de avisos (Web Push) en Cloudflare Workers, plan gratis.
+  // Publicar: npx wrangler deploy (desde /push)
+  "name": "gumi-avisos",
+  "main": "src/index.js",
+  "compatibility_date": "2025-11-01",
+  "workers_dev": true,
+  "durable_objects": { "bindings": [{ "name": "HUB", "class_name": "PushHub" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["PushHub"] }],
+  "vars": {
+    "ALLOWED_ORIGINS": "https://razek123.github.io,https://gumi-club.netlify.app",
+    "VAPID_SUBJECT": "https://razek123.github.io/GumiClub/",
+    "PROJECT_ID": "gumi-club"
+  },
+  "observability": { "enabled": true }
+}

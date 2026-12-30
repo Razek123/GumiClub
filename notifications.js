@@ -1,17 +1,15 @@
 // =====================================================================
-//  GUMI CLUB v3.5 — Campanita, avisos en vivo y push (window.GumiNotif)
+//  GUMI CLUB v3.6 — Campanita, avisos en vivo y push (window.GumiNotif)
 //
 //  Capa 1: avisos dentro de la app con Firestore (broadcasts, adminAlerts).
-//  Capa 2: push con pantalla bloqueada (FCM). Solo se activa si config.js
-//          tiene GUMI_VAPID_KEY y GUMI_PUSH_ENDPOINT; sin ellos, la capa 1
-//          funciona igual y no se muestra ningún error.
+//  Capa 2: alertas con pantalla bloqueada (Web Push). Las envía el servidor
+//          de la carpeta push/, en la dirección GUMI_PUSH_ENDPOINT.
 // =====================================================================
 (function () {
   'use strict';
 
   const SEEN_KEY = 'gumi_notif_seen_';
   const PUSH_KEY = 'gumi_push_on_';
-  const TOKEN_KEY = 'gumi_push_doc_';
 
   const AUDIENCE = { all: '👥 Todas', active: '🟢 Solo activas', star: '⭐ Solo Estrella VIP' };
   const ADMIN_TABS = ['catalog', 'inbox', 'quotes', 'order', 'settings'];
@@ -55,9 +53,7 @@
     return ms ? new Date(ms).toLocaleString('es-MX', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'ahora';
   }
 
-  const isPlaceholder = (v) => !v || /^PEGA/i.test(v);
-  const hasVapid = () => !isPlaceholder(window.GUMI_VAPID_KEY);
-  const hasEndpoint = () => !isPlaceholder(window.GUMI_PUSH_ENDPOINT);
+  const hasEndpoint = () => /^https?:/.test(window.GUMI_PUSH_ENDPOINT || '');
 
   const isIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent)
     || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -137,8 +133,8 @@
       });
     }
 
-    if (store(PUSH_KEY + user.uid) && hasVapid() && 'Notification' in window && Notification.permission === 'granted') {
-      saveToken().catch(() => {});
+    if (store(PUSH_KEY + user.uid) && canPush() && Notification.permission === 'granted') {
+      syncPush().catch(() => {});
     }
     routeFromHash();
   }
@@ -322,6 +318,7 @@
         case 'close': closeModal(); break;
         case 'enable': await enablePush(); break;
         case 'disable': await disablePush(); break;
+        case 'test': await testPush(btn); break;
         case 'install': closeModal(); if (window.showInstallHelp) window.showInstallHelp(); break;
         case 'broadcast': await sendBroadcast(btn); break;
         case 'readall': await markAllRead(); break;
@@ -400,25 +397,21 @@
   }
 
   // ------------------------------------------------------------------
-  //  Push: activar, guardar token, desactivar
+  //  Push: activar, registrar este celular, probar, desactivar
   // ------------------------------------------------------------------
   function renderPush() {
     const box = $('gumiNotifPush');
     if (!box) return;
     const card = (html) => { box.innerHTML = `<div class="bg-vanilla p-3.5 rounded-2xl border border-orange-200 text-xs text-mocha space-y-2">${html}</div>`; };
 
-    if (!hasVapid() || !hasEndpoint()) {
-      if (isAdmin) card('<p><strong class="text-espresso">Alertas con pantalla bloqueada:</strong> falta configurarlas en <strong>config.js</strong> (ver DESPLIEGUE-v3.5.md). Los avisos dentro de la app ya funcionan.</p>');
-      else box.innerHTML = '';
-      return;
-    }
+    if (!hasEndpoint()) { box.innerHTML = ''; return; }
     if (isIOS() && !isInstalled()) {
       card(`<p class="font-extrabold text-espresso">📲 Para recibir alertas en tu iPhone, primero instala la app:</p>
         <p>1. Abre esta página en <strong>Safari</strong>.<br>2. Toca <strong>Compartir</strong> (cuadrito con flecha).<br>3. Elige <strong>"Agregar a pantalla de inicio"</strong>.<br>4. Abre Gumi Club desde su ícono y vuelve a esta campanita.</p>
         <p>Necesitas iOS 16.4 o más reciente.</p>`);
       return;
     }
-    if (!('Notification' in window) || !('serviceWorker' in navigator) || !('PushManager' in window)) {
+    if (!canPush()) {
       card(isIOS()
         ? '<p>Tu iPhone necesita <strong>iOS 16.4 o más reciente</strong> para recibir alertas. Actualízalo en Ajustes → General → Actualización de software.</p>'
         : '<p>Este navegador no permite alertas con la pantalla bloqueada. En Android abre Gumi Club con <strong>Chrome</strong>.</p>');
@@ -430,7 +423,8 @@
     }
     if (Notification.permission === 'granted' && store(PUSH_KEY + user.uid)) {
       card(`<div class="flex items-center justify-between gap-2"><p class="font-extrabold text-espresso">✅ Alertas activadas en este celular</p>
-        <button data-notif="disable" class="text-[11px] font-extrabold underline shrink-0">Desactivar</button></div>`);
+        <button data-notif="disable" class="text-[11px] font-extrabold underline shrink-0">Desactivar</button></div>
+        <button data-notif="test" class="w-full py-2 rounded-xl bg-white border border-orange-200 text-espresso font-extrabold">Enviar prueba a este celular</button>`);
       return;
     }
     box.innerHTML = `<button data-notif="enable" ${pushBusy ? 'disabled' : ''} class="w-full py-3 rounded-2xl bg-mintPastel text-white font-extrabold text-xs shadow ${pushBusy ? 'opacity-60' : ''}">${pushBusy ? 'Activando…' : '🔔 Activar alertas en pantalla bloqueada'}</button>`;
@@ -444,7 +438,7 @@
     renderPush();
     try {
       if ((await asked) !== 'granted') return;
-      await saveToken();
+      await syncPush();
       store(PUSH_KEY + user.uid, '1');
       toast('🔔 Listo: recibirás alertas aunque el celular esté bloqueado.');
     } catch (e) {
@@ -456,51 +450,76 @@
     }
   }
 
-  function tokenDoc(uid, admin, id) {
-    return db().collection(admin ? 'admins' : 'clients').doc(uid).collection('fcmTokens').doc(id);
+  const canPush = () => 'Notification' in window && 'serviceWorker' in navigator && 'PushManager' in window;
+
+  async function call(path, body, withSession) {
+    const headers = { 'Content-Type': 'application/json' };
+    if (withSession) headers.Authorization = `Bearer ${await window.fbAuth.currentUser.getIdToken()}`;
+    const res = await fetch(window.GUMI_PUSH_ENDPOINT + path, body ? { method: 'POST', keepalive: true, headers, body: JSON.stringify(body) } : {});
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(`${res.status} ${data.error || ''}`);
+    return data;
   }
 
-  async function sha(text) {
-    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
-    return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, '0')).join('').slice(0, 40);
-  }
+  const b64url = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const bytes = (s) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
 
-  async function saveToken() {
+  // Registra (o renueva) este celular a nombre de la cuenta abierta
+  async function syncPush() {
     const { uid } = user;
-    const admin = isAdmin;
-    if (!firebase.messaging || !(await firebase.messaging.isSupported())) throw new Error('unsupported');
     await navigator.serviceWorker.register('sw.js');
-    const registration = await navigator.serviceWorker.ready;
-    const token = await firebase.messaging().getToken({ vapidKey: window.GUMI_VAPID_KEY, serviceWorkerRegistration: registration });
-    if (!token) throw new Error('no token');
+    const { pushManager } = await navigator.serviceWorker.ready;
+    const { publicKey } = await call('/vapid');
+    let sub = await pushManager.getSubscription();
+    // Suscripción hecha con otra llave: ya no serviría para recibir
+    if (sub && sub.options.applicationServerKey && b64url(sub.options.applicationServerKey) !== publicKey) {
+      await sub.unsubscribe();
+      sub = null;
+    }
+    sub = sub || await pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytes(publicKey) });
     if (!user || user.uid !== uid) return; // cerró sesión mientras tanto
+    await call('/subscribe', { subscription: sub.toJSON() }, true);
+  }
 
-    const id = await sha(token);
-    const old = store(TOKEN_KEY + uid);
-    await tokenDoc(uid, admin, id).set({ token, ua: navigator.userAgent.slice(0, 200), updatedAt: now() });
-    store(TOKEN_KEY + uid, id);
-    if (old && old !== id) tokenDoc(uid, admin, old).delete().catch(() => {});
+  async function currentSub() {
+    if (!canPush()) return null;
+    const reg = await navigator.serviceWorker.getRegistration();
+    return reg ? reg.pushManager.getSubscription() : null;
+  }
+
+  async function testPush(btn) {
+    btn.disabled = true;
+    try {
+      const sub = await currentSub();
+      if (!sub) throw new Error('sin suscripción');
+      await call('/test', { endpoint: sub.endpoint });
+      toast('🔔 Prueba enviada: te llega en unos segundos.');
+    } catch (e) {
+      console.warn('Push', e);
+      alert('No se pudo enviar la prueba. Desactiva y vuelve a activar las alertas en este celular.');
+    } finally {
+      btn.disabled = false;
+    }
   }
 
   async function disablePush() {
     store(PUSH_KEY + user.uid, null);
-    await dropToken();
-    try { await firebase.messaging().deleteToken(); } catch (e) {}
+    const sub = await currentSub();
+    if (sub) {
+      await call('/unsubscribe', { endpoint: sub.endpoint }).catch(() => {});
+      await sub.unsubscribe().catch(() => {});
+    }
     renderPush();
     toast('🔕 Alertas desactivadas en este celular.');
   }
 
-  async function dropToken() {
-    const id = user && store(TOKEN_KEY + user.uid);
-    if (!id) return;
-    store(TOKEN_KEY + user.uid, null);
-    await tokenDoc(user.uid, isAdmin, id).delete();
-  }
-
-  // Al salir, este celular deja de recibir los avisos de esa cuenta.
-  // Se espera poco: sin internet, cerrar sesión no debe quedarse trabado.
+  // Al salir, este celular deja de recibir los avisos de esa cuenta; al volver
+  // a entrar se registra solo. Se espera poco: sin internet, cerrar sesión no
+  // debe quedarse trabado.
   function beforeLogout() {
-    return Promise.race([dropToken().catch(() => {}), new Promise((r) => setTimeout(r, 1500))]);
+    if (!user || !store(PUSH_KEY + user.uid)) return Promise.resolve();
+    const drop = currentSub().then((sub) => sub && call('/unsubscribe', { endpoint: sub.endpoint })).catch(() => {});
+    return Promise.race([drop, new Promise((r) => setTimeout(r, 1500))]);
   }
 
   // ------------------------------------------------------------------
@@ -509,18 +528,16 @@
   async function push(payload) {
     if (!hasEndpoint() || !window.fbAuth || !window.fbAuth.currentUser) return null;
     try {
-      const idToken = await window.fbAuth.currentUser.getIdToken();
       const total = { sent: 0, failed: 0 };
       let cursor = null;
       for (let i = 0; i < 100; i++) {
-        const res = await fetch(window.GUMI_PUSH_ENDPOINT, {
-          method: 'POST',
-          keepalive: true,
-          headers: { Authorization: `Bearer ${idToken}`, 'Content-Type': 'application/json' },
-          body: JSON.stringify(cursor ? { ...payload, cursor } : payload)
-        });
-        if (!res.ok) { console.warn('Push', res.status, await res.text()); return i ? total : null; }
-        const data = await res.json();
+        let data;
+        try {
+          data = await call('/send', cursor ? { ...payload, cursor } : payload, true);
+        } catch (e) {
+          if (!i) throw e;
+          break; // ya salieron lotes anteriores: se informa lo enviado
+        }
         total.sent += data.sent || 0;
         total.failed += data.failed || 0;
         cursor = data.cursor;
